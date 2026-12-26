@@ -1,11 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   MapPin, CloudSun, Clock3, Play, Pause, Settings2, Volume2,
-  Maximize2, X, Mountain
+  Maximize2, X, Mountain, VolumeX
 } from "lucide-react";
 import GameScene from "./game/GameScene.jsx";
 import MapPanel from "./game/map/MapPanel.jsx";
-import { useGameStore } from "./store/gameStore";
+import { useGameStore, DEFAULTS, TIME_PRESETS, timeOfDay } from "./store/gameStore";
+import { loadSave, writeSave } from "./systems/saveSystem";
+import { startAudio } from "./game/audio/sound";
+import { resetFleet } from "./game/vehicles/fleet";
 
 function Joystick({ onMove, look = false }) {
   const [knob, setKnob] = useState({ x: 0, y: 0 });
@@ -67,8 +70,7 @@ function MouseLook({ lookRef, enabled }) {
 const settingOptions = [
   { label: "GRAPHICS QUALITY", key: "quality", options: ["Low", "Medium", "High"] },
   { label: "SEASON", key: "season", options: ["Spring", "Summer", "Autumn", "Winter"] },
-  { label: "WEATHER", key: "weather", options: ["Clear", "Cloudy", "Rain", "Snow", "Fog"] },
-  { label: "TIME OF DAY", key: "timeOfDay", options: ["Dawn", "Morning", "Afternoon", "Evening", "Night"] }
+  { label: "WEATHER", key: "weather", options: ["Clear", "Cloudy", "Rain", "Snow", "Fog"] }
 ];
 
 export default function App() {
@@ -76,23 +78,29 @@ export default function App() {
   const [mobileMove, setMobileMove] = useState({ x: 0, y: 0 });
   const lookRef = useRef({ x: 0, y: 0 });
   const [run, setRun] = useState(false);
-  const [clock, setClock] = useState("09:42");
   const jumpPulse = useRef(false);
+  const interactPulse = useRef(false);
+  const hasSave = !game.started && !!loadSave();
+  const clock = `${String(Math.floor(game.minutes / 60)).padStart(2, "0")}:${String(game.minutes % 60).padStart(2, "0")}`;
+
+  // One game minute passes each second, and progress is saved as you play.
+  useEffect(() => {
+    const save = () => { if (useGameStore.getState().started) writeSave(useGameStore.getState()); };
+    const tick = window.setInterval(() => {
+      const state = useGameStore.getState();
+      if (!state.started || state.paused) return;
+      state.set({ minutes: (state.minutes + 1) % 1440 });
+    }, 1000);
+    const saver = window.setInterval(save, 4000);
+    window.addEventListener("pagehide", save);
+    return () => { window.clearInterval(tick); window.clearInterval(saver); window.removeEventListener("pagehide", save); };
+  }, []);
 
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      setClock((value) => {
-        let [hours, minutes] = value.split(":").map(Number);
-        minutes += 1;
-        if (minutes === 60) {
-          minutes = 0;
-          hours = (hours + 1) % 24;
-        }
-        return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
-      });
-    }, 12000);
-    return () => window.clearInterval(interval);
-  }, []);
+    if (!game.message) return;
+    const timer = window.setTimeout(() => useGameStore.getState().set({ message: null }), 6000);
+    return () => window.clearTimeout(timer);
+  }, [game.message]);
 
   useEffect(() => {
     function onKeyDown(event) {
@@ -102,19 +110,25 @@ export default function App() {
       if (event.code === "Space" && useGameStore.getState().started && !useGameStore.getState().paused) {
         jumpPulse.current = true;
       }
+      if (event.code === "KeyE" && !event.repeat) interactPulse.current = true;
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  function startGame() {
+  function startGame(fresh) {
+    startAudio();
+    if (fresh) {
+      resetFleet();
+      game.set({ discovered: DEFAULTS.discovered, minutes: DEFAULTS.minutes, travel: DEFAULTS.position });
+    }
     game.set({ started: true, paused: false });
   }
 
   return (
     <main className="game-shell">
       <div className="world-layer">
-        <GameScene mobileMove={mobileMove} lookRef={lookRef} jumpPulse={jumpPulse} run={run} />
+        <GameScene mobileMove={mobileMove} lookRef={lookRef} jumpPulse={jumpPulse} interactPulse={interactPulse} run={run} />
       </div>
 
       <MouseLook lookRef={lookRef} enabled={game.started && !game.paused} />
@@ -132,14 +146,18 @@ export default function App() {
               Beyond the mountains. Along the water.<br />
               Find your own way through the valley.
             </p>
-            <button className="primary-button" onClick={startGame}>
-              <Play size={15} fill="currentColor" /> ENTER THE VALLEY
-            </button>
+            <div className="intro-actions">
+              <button className="primary-button" onClick={() => startGame(false)}>
+                <Play size={15} fill="currentColor" /> {hasSave ? "CONTINUE" : "PLAY GAME"}
+              </button>
+              {hasSave && <button className="secondary-button" onClick={() => startGame(true)}>NEW GAME</button>}
+            </div>
             <div className="intro-foot">
               <span>WASD TO MOVE</span>
               <span>DRAG TO LOOK</span>
               <span>SPACE TO JUMP</span>
               <span>M FOR MAP</span>
+              <span>E TO INTERACT</span>
             </div>
           </div>
           <div className="intro-bottom">
@@ -171,13 +189,24 @@ export default function App() {
 
           <MapPanel />
 
+          {game.prompt && (
+            <button className="interact-prompt" onClick={() => { interactPulse.current = true; }}>
+              <kbd>E</kbd> {game.prompt}
+            </button>
+          )}
+          {game.message && (
+            <div className="toast" role="status"><strong>{game.message.title}</strong><span>{game.message.text}</span></div>
+          )}
+
           <div className="hud-bottom">
             <div className="control-hint">
               <span>W</span><span>A</span><span>S</span><span>D</span><small>MOVE</small>
               <span className="key-wide">SHIFT</span><small>RUN</small>
             </div>
             <div className="hud-actions">
-              <button className="icon-button" aria-label="Audio"><Volume2 size={17} /></button>
+              <button className="icon-button" aria-label={game.volume ? "Mute" : "Unmute"} onClick={(event) => { event.currentTarget.blur(); startAudio(); game.set({ volume: game.volume ? 0 : 0.6 }); }}>
+                {game.volume ? <Volume2 size={17} /> : <VolumeX size={17} />}
+              </button>
               <button className="icon-button" onClick={() => document.documentElement.requestFullscreen?.()} aria-label="Fullscreen">
                 <Maximize2 size={17} />
               </button>
@@ -236,11 +265,25 @@ export default function App() {
                       </select>
                     </label>
                   ))}
+                  <label>
+                    TIME OF DAY
+                    <select value={timeOfDay(game.minutes)} onChange={(event) => game.set({ minutes: TIME_PRESETS[event.target.value] })}>
+                      {Object.keys(TIME_PRESETS).map((option) => <option key={option}>{option}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    SOUND VOLUME
+                    <input type="range" min="0" max="1" step="0.05" value={game.volume} onChange={(event) => game.set({ volume: Number(event.target.value) })} />
+                  </label>
+                  <label>
+                    CAMERA SENSITIVITY
+                    <input type="range" min="0.4" max="2" step="0.1" value={game.sensitivity} onChange={(event) => game.set({ sensitivity: Number(event.target.value) })} />
+                  </label>
                 </div>
               )}
               <button
                 className="secondary-button"
-                onClick={() => game.set({ started: false, paused: false, settingsOpen: false })}
+                onClick={() => { writeSave(game); game.set({ started: false, paused: false, settingsOpen: false }); }}
               >
                 <Mountain size={15} /> RETURN TO TITLE
               </button>

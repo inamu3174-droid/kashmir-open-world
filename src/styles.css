@@ -18,3 +18,13 @@
 .travel-list{position:absolute;z-index:6;right:26px;top:84px;max-height:calc(100% - 180px);overflow:auto;display:grid;gap:4px;padding:14px;background:#17221cf2;border:1px solid #a8b49a35}
 .travel-list button{background:#26342c;border:1px solid #647365;padding:7px 14px;font-size:11px;text-align:left}
 @media(max-width:700px){.travel-list{right:12px;top:64px}}
+
+/* Interaction prompt, messages and menu actions */
+.intro-actions{display:flex;gap:10px;flex-wrap:wrap}
+.interact-prompt{position:absolute;z-index:5;left:50%;bottom:22%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:11px 18px;background:#0d1612d9;border:1px solid #c9bd9b88;font-size:12px;white-space:nowrap}
+.interact-prompt kbd{font:11px 'DM Mono';padding:3px 8px;background:#d2c39f;color:#1b241f}
+.toast{position:absolute;z-index:4;left:50%;top:92px;transform:translateX(-50%);width:min(380px,calc(100% - 32px));display:grid;gap:4px;padding:13px 18px;background:#0d1612e6;border:1px solid #c9bd9b55;text-align:center;pointer-events:none}
+.toast strong{font-size:14px}.toast span{font-size:11px;color:#c3ccc2;line-height:1.6}
+.pause-panel{max-height:calc(100% - 32px);overflow:auto}
+.settings-list input[type=range]{width:125px;accent-color:#d2c39f}
+@media(max-width:700px){.interact-prompt{bottom:200px}.toast{top:110px}}

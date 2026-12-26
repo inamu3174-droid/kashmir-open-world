@@ -5,6 +5,9 @@ import * as THREE from "three";
 import Terrain from "../map/Terrain.jsx";
 import City from "../map/City.jsx";
 import Landmarks from "../map/Landmarks.jsx";
+import StreetLights from "../map/StreetLights.jsx";
+import Vehicles from "../vehicles/Vehicles.jsx";
+import Life from "../npc/Life.jsx";
 
 const TIMES = {
   Dawn: { sun: [1, 0.12, -0.2], light: "#ffc199", power: 1.3, ambient: 0.55, sky: "#c9b0a8" },
@@ -29,14 +32,15 @@ function Sun({ time, dim, shadows }) {
     shadow-camera-far={400} />;
 }
 
-function Precipitation({ snow }) {
+function Precipitation({ kind }) {
+  const fall = { Rain: [30, "#b7cbd8", 0.11], Snow: [4, "#ffffff", 0.28], Leaves: [1.6, "#d97b24", 0.35] }[kind];
   const ref = useRef();
-  const positions = useMemo(() => Float32Array.from({ length: 4000 * 3 }, (_, i) =>
-    i % 3 === 1 ? Math.random() * 50 : Math.random() * 90 - 45), []);
+  const positions = useMemo(() => Float32Array.from({ length: (kind === "Leaves" ? 500 : 4000) * 3 }, (_, i) =>
+    i % 3 === 1 ? Math.random() * 50 : Math.random() * 90 - 45), [kind]);
   useFrame(({ camera }, dt) => {
     const attribute = ref.current.geometry.attributes.position;
     for (let i = 0; i < attribute.count; i++) {
-      let y = attribute.getY(i) - dt * (snow ? 4 : 30);
+      let y = attribute.getY(i) - dt * fall[0];
       if (y < 0) y += 50;
       attribute.setY(i, y);
     }
@@ -45,7 +49,7 @@ function Precipitation({ snow }) {
   });
   return <points ref={ref} frustumCulled={false}>
     <bufferGeometry><bufferAttribute attach="attributes-position" args={[positions, 3]} /></bufferGeometry>
-    <pointsMaterial color={snow ? "#ffffff" : "#b7cbd8"} size={snow ? 0.28 : 0.11} transparent opacity={0.8} />
+    <pointsMaterial color={fall[1]} size={fall[2]} transparent opacity={0.8} />
   </points>;
 }
 
@@ -63,8 +67,12 @@ export default function World({ season, weather, timeOfDay, quality }) {
     <hemisphereLight args={[sky, "#4d4a35", time.ambient * 1.4]} />
     <Sun time={time} dim={overcast ? 0.45 : 1} shadows={quality !== "Low"} />
     <Terrain season={season} sky={sky} />
-    <City season={season} quality={quality} />
+    <City season={season} quality={quality} night={night} />
     <Landmarks season={season} />
-    {(weather === "Rain" || weather === "Snow") && <Precipitation snow={weather === "Snow"} />}
+    <StreetLights night={night} />
+    <Vehicles night={night} />
+    <Life quality={quality} night={night} />
+    {(weather === "Rain" || weather === "Snow") && <Precipitation key={weather} kind={weather} />}
+    {season === "Autumn" && <Precipitation key="Leaves" kind="Leaves" />}
   </>;
 }

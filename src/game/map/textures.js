@@ -83,3 +83,13 @@ export const woodTexture = () => make(256, [2, 1], (g, s, rand) => {
     g.fillRect(rand() * s, rand() * s, 1, 10 + rand() * 40);
   }
 });
+
+// Lit panes for night, aligned with the facade windows.
+export const windowGlowTexture = () => make(512, [1, 1], (g, s, rand) => {
+  g.fillStyle = "#000"; g.fillRect(0, 0, s, s);
+  g.fillStyle = "#fff";
+  for (const y of [55, 305]) for (const x of [40, 205, 370]) {
+    if (rand() < 0.4) continue;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) g.fillRect(x + i * 34 + 3, y + j * 35 + 3, 28, 29);
+  }
+});

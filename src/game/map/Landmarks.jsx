@@ -1,5 +1,5 @@
-import React, { useMemo } from "react";
-import { LANDMARKS, heightAt, inLake, random, toWorld } from "./srinagar";
+import React from "react";
+import { BOATS, LANDMARKS, heightAt } from "./srinagar";
 
 function Material({color, roughness=.86, metalness=0}) {
   return <meshStandardMaterial color={color} roughness={roughness} metalness={metalness}/>;
@@ -53,15 +53,6 @@ function Houseboat({position, rotation=0}) {
     <mesh position={[0,3.15,0]}><boxGeometry args={[4.8,.35,3.3]}/><Material color="#77543c"/></mesh>
     <mesh position={[0,3.55,0]}><coneGeometry args={[2.7,.85,4]}/><Material color="#435641"/></mesh>
     {[-1,1].map(side=><mesh key={side} position={[side*5.2,.95,0]}><cylinderGeometry args={[.08,.08,.9,8]}/><Material color="#d1b17e"/></mesh>)}
-  </group>;
-}
-
-function Shikara({position, rotation=0}) {
-  return <group position={position} rotation={[0,rotation,0]}>
-    <mesh position={[0,.18,0]}><boxGeometry args={[5.8,.28,.78]}/><Material color="#9a6747"/></mesh>
-    <mesh position={[0,.62,0]}><boxGeometry args={[2.15,.65,.7]}/><Material color="#d5bd8d"/></mesh>
-    <mesh position={[0,1.05,0]}><coneGeometry args={[1.3,.55,4]}/><Material color="#7c4839"/></mesh>
-    <mesh position={[2.5,.55,0]} rotation={[0,0,-.2]}><cylinderGeometry args={[.035,.035,3.8,6]}/><Material color="#614a36"/></mesh>
   </group>;
 }
 
@@ -183,18 +174,24 @@ function Tulips({ season }) {
     c={season === "Spring" ? colors[i % 5] : season === "Winter" ? "#e3e8ea" : "#557344"} />)}</group>;
 }
 
-const MODELS = { ghantaGhar: GhantaGhar, khanqah: Khanqah, jamia: Jamia, hazratbal: Hazratbal, temple: Temple, fort: Fort, market: Market, college: College, church: Church, tulips: Tulips };
+// Mughal garden: stepped terraces, a central water channel and a pavilion.
+function Garden({ season }) {
+  const grass = season === "Winter" ? "#e3e8ea" : season === "Autumn" ? "#9b7f45" : "#4f7a3b";
+  const flower = season === "Winter" ? "#d5dadd" : season === "Autumn" ? "#c9762a" : season === "Summer" ? "#d9528f" : "#f0b8c8";
+  return <group>
+    {[0, 1, 2, 3].map((i) => <group key={i} position={[0, 0, 24 - i * 16]}>
+      <Box p={[0, i * 0.6, 0]} s={[44, 1.2 + i * 1.2, 16]} c={grass} />
+      <Box p={[0, i * 1.2 + 0.65, 0]} s={[4, 0.12, 16]} c="#4f8f9c" />
+      {[-12, 12].map((x) => <Box key={x} p={[x, i * 1.2 + 0.85, 0]} s={[9, 0.5, 9]} c={flower} />)}
+    </group>)}
+    <Box p={[0, 7, -26]} s={[14, 5, 8]} c="#c9b08c" />
+    <Pyramid p={[0, 11.5, -26]} width={18} height={4} c="#56695c" />
+  </group>;
+}
+
+const MODELS = { ghantaGhar: GhantaGhar, khanqah: Khanqah, jamia: Jamia, hazratbal: Hazratbal, temple: Temple, fort: Fort, market: Market, college: College, church: Church, tulips: Tulips, garden: Garden };
 
 export default function Landmarks({ season }) {
-  const boats = useMemo(() => {
-    const rand = random(31), list = [];
-    const [minX, maxZ] = toWorld(34.083, 74.834), [maxX, minZ] = toWorld(34.096, 74.878);
-    while (list.length < 30) {
-      const x = minX + rand() * (maxX - minX), z = minZ + rand() * (maxZ - minZ);
-      if (inLake(x, z) && inLake(x, z + 14) && inLake(x + 8, z) && inLake(x - 8, z)) list.push({ x, z, turn: rand() * 0.3 });
-    }
-    return list;
-  }, []);
   return <group>
     {LANDMARKS.map(({ name, type, at }) => {
       const Model = MODELS[type];
@@ -202,8 +199,6 @@ export default function Landmarks({ season }) {
       const shift = type === "ghantaGhar" ? 24 : 0;
       return <group key={name} position={[at[0], heightAt(at[0], at[1]), at[1] + shift]}><Model season={season} /></group>;
     })}
-    {boats.map((b, i) => i % 3 === 0
-      ? <Shikara key={i} position={[b.x, 0.1, b.z]} rotation={b.turn * 9} />
-      : <Houseboat key={i} position={[b.x, 0.15, b.z]} rotation={b.turn} />)}
+    {BOATS.map((b, i) => <Houseboat key={i} position={[b.x, 0.15, b.z]} rotation={b.turn} />)}
   </group>;
 }

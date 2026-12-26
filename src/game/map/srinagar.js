@@ -10,7 +10,7 @@ export function toWorld(lat, lon) {
 }
 const line = (points) => points.map(([lat, lon]) => toWorld(lat, lon));
 
-export const BOUNDS = { minX: -520, maxX: 2000, minZ: -1900, maxZ: 420 };
+export const BOUNDS = { minX: -520, maxX: 2000, minZ: -2300, maxZ: 420 };
 
 export const RIVER = {
   width: 34,
@@ -82,7 +82,9 @@ export const LANDMARKS = [
   ["Polo View", "market", 34.0727, 74.8152],
   ["SP College", "college", 34.0766, 74.8190],
   ["All Saints Church", "church", 34.0704, 74.8200],
-  ["Tulip Garden", "tulips", 34.0950, 74.8815]
+  ["Tulip Garden", "tulips", 34.0950, 74.8815],
+  ["Nishat Garden", "garden", 34.1252, 74.8862],
+  ["Shalimar Garden", "garden", 34.1495, 74.8740]
 ].map(([name, type, lat, lon]) => ({ name, type, at: toWorld(lat, lon) }));
 
 export const HILLS = [
@@ -191,6 +193,20 @@ function buildHouses() {
 }
 export const HOUSES = buildHouses();
 
+// Houseboats moored on Dal Lake.
+function buildBoats() {
+  const rand = random(31), list = [];
+  const [minX, maxZ] = toWorld(34.083, 74.834), [maxX, minZ] = toWorld(34.096, 74.878);
+  while (list.length < 22) {
+    const x = minX + rand() * (maxX - minX), z = minZ + rand() * (maxZ - minZ);
+    if (inLake(x, z) && inLake(x, z + 14) && inLake(x + 8, z) && inLake(x - 8, z) && !list.some((b) => Math.hypot(b.x - x, b.z - z) < 16))
+      list.push({ x, z, turn: rand() * 0.3 });
+  }
+  return list;
+}
+export const BOATS = buildBoats();
+export const hitsBoat = (x, z) => BOATS.some((b) => Math.abs(x - b.x) < 6 && Math.abs(z - b.z) < 3);
+
 function buildTrees() {
   const rand = random(7), trees = [];
   for (const road of ROADS) {
@@ -237,6 +253,7 @@ const SOLID = [
 export const hitsLandmark = (x, z) => SOLID.some((b) => Math.abs(x - b.x) < b.w + 0.5 && Math.abs(z - b.z) < b.d + 0.5);
 export const isBlocked = (x, z) =>
   x < BOUNDS.minX || x > BOUNDS.maxX || z < BOUNDS.minZ || z > BOUNDS.maxZ || isWater(x, z) || hitsHouse(x, z) || hitsLandmark(x, z);
+
 
 // A dry, open spot to arrive at when fast travelling.
 export function arrivalSpot([x, z]) {

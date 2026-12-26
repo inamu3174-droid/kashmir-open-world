@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { HOUSES, TREES } from "./srinagar";
-import { facadeTexture, roofTexture } from "./textures";
+import { facadeTexture, roofTexture, windowGlowTexture } from "./textures";
 
 const CHUNK = 240;
 const WALLS = ["#ffffff", "#f1d9c4", "#e2b9a0", "#f4ead6", "#d6c3ab"];
@@ -65,7 +65,7 @@ const placeTrunk = (o, t) => {
   o.position.set(t.x, 2 * t.size, t.z); o.scale.set(t.size, 4 * t.size, t.size);
 };
 
-export default function City({ season, quality }) {
+export default function City({ season, quality, night }) {
   const assets = useMemo(() => {
     const roofMap = roofTexture();
     return {
@@ -73,13 +73,16 @@ export default function City({ season, quality }) {
       roof: hipRoof(),
       trunk: new THREE.CylinderGeometry(0.28, 0.45, 1, 7),
       crown: new THREE.IcosahedronGeometry(1, 1),
-      wall: new THREE.MeshStandardMaterial({ map: facadeTexture(), roughness: 0.9 }),
+      wall: new THREE.MeshStandardMaterial({ map: facadeTexture(), roughness: 0.9, emissive: "#ffb765", emissiveMap: windowGlowTexture(), emissiveIntensity: 0 }),
       tin: new THREE.MeshStandardMaterial({ map: roofMap, roughness: 0.55, metalness: 0.25, side: THREE.DoubleSide }),
       brick: new THREE.MeshStandardMaterial({ color: "#7d4b3a", roughness: 1 }),
       bark: new THREE.MeshStandardMaterial({ color: "#5d4a39", roughness: 1 }),
       leaf: new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true })
     };
   }, []);
+  assets.wall.emissiveIntensity = night ? 1.1 : 0;
+  // Snow settles on the tin roofs in winter.
+  const roofPlace = useMemo(() => (o, h) => { const tint = placeRoof(o, h); return season === "Winter" ? "#f4f7fa" : tint; }, [season]);
   const houseChunks = useMemo(() => chunks(quality === "Low" ? HOUSES.filter((_, i) => i % 3) : HOUSES), [quality]);
   const treeChunks = useMemo(() => chunks(quality === "High" ? TREES : TREES.filter((_, i) => i % 2)), [quality]);
 
@@ -101,7 +104,7 @@ export default function City({ season, quality }) {
   return <group>
     {houseChunks.map(([key, items]) => <group key={`${quality}-${key}`}>
       <Instances items={items} geometry={assets.box} material={assets.wall} place={placeWall} />
-      <Instances items={items} geometry={assets.roof} material={assets.tin} place={placeRoof} />
+      <Instances items={items} geometry={assets.roof} material={assets.tin} place={roofPlace} />
       <Instances items={items} geometry={assets.box} material={assets.brick} place={placeChimney} shadows={false} />
     </group>)}
     {treeChunks.map(([key, items]) => <group key={`${quality}-${key}`}>

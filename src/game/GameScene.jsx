@@ -3,7 +3,7 @@ import { Canvas } from "@react-three/fiber";
 import { KeyboardControls, Loader } from "@react-three/drei";
 import World from "./world/World.jsx";
 import Player from "./player/Player.jsx";
-import { useGameStore } from "../store/gameStore";
+import { useGameStore, timeOfDay } from "../store/gameStore";
 
 const map = [
   { name: "forward", keys: ["KeyW", "ArrowUp"] },
@@ -15,12 +15,12 @@ const map = [
 
 export default function GameScene(props) {
   const season = useGameStore((s) => s.season), weather = useGameStore((s) => s.weather);
-  const timeOfDay = useGameStore((s) => s.timeOfDay), quality = useGameStore((s) => s.quality);
+  const phase = useGameStore((s) => timeOfDay(s.minutes)), quality = useGameStore((s) => s.quality);
   return <KeyboardControls map={map}>
     <Canvas shadows={quality !== "Low"} dpr={quality === "Low" ? 0.8 : quality === "Medium" ? 1 : [1, 1.5]}
       camera={{ position: [0, 5, 22], fov: 62, near: 0.5, far: 9000 }}>
       <Suspense fallback={null}>
-        <World season={season} weather={weather} timeOfDay={timeOfDay} quality={quality} />
+        <World season={season} weather={weather} timeOfDay={phase} quality={quality} />
         <Player {...props} />
       </Suspense>
     </Canvas>
