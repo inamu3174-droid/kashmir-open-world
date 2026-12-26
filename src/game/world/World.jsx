@@ -100,7 +100,7 @@ function Houseboat({position, rotation=0}) {
 
 function Shikara({position, rotation=0}) {
   return <group position={position} rotation={[0,rotation,0]}>
-    <mesh position={[0,.18,0]}><capsuleGeometry args={[.35,4.1,4,8]}/><Material color="#9a6747"/></mesh>
+    <mesh position={[0,.18,0]}><boxGeometry args={[5.8,.28,.78]}/><Material color="#9a6747"/></mesh>
     <mesh position={[0,.62,0]}><boxGeometry args={[2.15,.65,.7]}/><Material color="#d5bd8d"/></mesh>
     <mesh position={[0,1.05,0]}><coneGeometry args={[1.3,.55,4]}/><Material color="#7c4839"/></mesh>
     <mesh position={[2.5,.55,0]} rotation={[0,0,-.2]}><cylinderGeometry args={[.035,.035,3.8,6]}/><Material color="#614a36"/></mesh>
