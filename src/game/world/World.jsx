@@ -130,10 +130,10 @@ export default function World({season, weather, timeOfDay}) {
       {[-27,-17,17,27].map((x,i)=><ChinarTree key={x} position={[x,0,-43+(i%2)*8]} autumn={autumn}/>)}
 
       {/* Road and Boulevard leading east from the market */}
-      <mesh rotation={[-Math.PI/2,0,0]} position={[24,-.03,-39]}>
-        <planeGeometry args={[28,90]}/><meshStandardMaterial color="#77786c"/>
+      <mesh rotation={[-Math.PI/2,0,0]} position={[17,-.03,-39]}>
+        <planeGeometry args={[18,90]}/><meshStandardMaterial color="#77786c"/>
       </mesh>
-      <mesh rotation={[-Math.PI/2,0,0]} position={[35,-.12,-42]}>
+      <mesh rotation={[-Math.PI/2,0,0]} position={[57,-.12,-42]}>
         <planeGeometry args={[56,94]}/><meshStandardMaterial color="#3d7580" roughness={.18} metalness={.12}/>
       </mesh>
       <mesh rotation={[-Math.PI/2,0,0]} position={[24,.015,-39]}>
@@ -146,17 +146,17 @@ export default function World({season, weather, timeOfDay}) {
       <ChinarTree position={[29,0,-12]} autumn={autumn}/>
 
       {/* Dal Lake shoreline, ghats and houseboats */}
-      <mesh rotation={[-Math.PI/2,0,0]} position={[35,-.02,-42]}>
+      <mesh rotation={[-Math.PI/2,0,0]} position={[57,-.02,-42]}>
         <planeGeometry args={[57,100]}/>
-        <meshStandardMaterial color="#477f91" roughness={.2} metalness:.12/>
+        <meshStandardMaterial color="#477f91" roughness={.2} metalness={.12}/>
       </mesh>
-      <mesh rotation={[-Math.PI/2,0,0]} position={[11,.02,-42]}>
+      <mesh rotation={[-Math.PI/2,0,0]} position={[25,.02,-42]}>
         <planeGeometry args={[5,100]}/><meshStandardMaterial color="#c3b28e"/>
       </mesh>
-      {[-8,-27,-48,-67].map((z,i)=><Houseboat key={z} position={[36+(i%2)*7,.1,z]} rotation={i%2 ? .08 : -.06}/>)}
-      <Shikara position={[28,.16,-28]} rotation={.18}/>
-      <Shikara position={[48,.12,-51]} rotation={-.3}/>
-      <Shikara position={[43,.12,-9]} rotation={.4}/>
+      {[-8,-27,-48,-67].map((z,i)=><Houseboat key={z} position={[56+(i%2)*7,.1,z]} rotation={i%2 ? .08 : -.06}/>)}
+      <Shikara position={[48,.16,-28]} rotation={.18}/>
+      <Shikara position={[68,.12,-51]} rotation={-.3}/>
+      <Shikara position={[63,.12,-9]} rotation={.4}/>
       {[-18,-38,-59].map((z)=><group key={z} position={[18,0,z]}><mesh position={[0,.12,0]}><boxGeometry args={[7,.3,3]}/><meshStandardMaterial color="#b9a57d"/></mesh><mesh position={[0,.4,1.25]}><boxGeometry args={[7,.25,.18]}/><meshStandardMaterial color="#e1d2af"/></mesh></group>)}
       {Array.from({length:10},(_,i)=><ChinarTree key={i} position={[-45+(i%5)*13,0,-65-Math.floor(i/5)*13]} autumn={autumn}/>)}
     </>
