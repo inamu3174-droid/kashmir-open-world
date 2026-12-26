@@ -30,7 +30,7 @@ export default function Player({mobileMove,jumpPulse,run}) {
     camera.position.lerp(desired,1-Math.exp(-5*dt));
     camera.lookAt(ref.current.position.x,2.2,ref.current.position.z);
     const x=ref.current.position.x,z=ref.current.position.z;
-    const area=x>17&&z<-4?"Dal Lake Boulevard":z<-16?"Lal Chowk":"Srinagar Old City";
+    const area=x>36&&z<-4?"Dal Lake":x>17&&z<-4?"Dal Lake Boulevard":z<-16?"Lal Chowk":"Srinagar Old City";
     if(lastArea.current!==area){lastArea.current=area;useGameStore.getState().set({location:area});}
   });
   return (
