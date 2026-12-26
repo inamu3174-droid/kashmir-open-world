@@ -91,7 +91,7 @@ function GhantaGhar() {
     <mesh position={[0,13.62,0]}><coneGeometry args={[2.55,1.15,4]}/><Material color="#5a4638"/></mesh>
     <mesh position={[0,14.45,0]}><coneGeometry args={[1.65,1.2,4]}/><Material color="#8e4936"/></mesh>
     <mesh position={[0,15.22,0]}><coneGeometry args={[.85,1.05,4]}/><Material color="#493c32"/></mesh>
-    <mesh position={[0,16.05,0]}><cylinderGeometry args={[.045,.08,1.1,8]}/><Material color="#d4b77e" metalness:.55/></mesh>
+    <mesh position={[0,16.05,0]}><cylinderGeometry args={[.045,.08,1.1,8]}/><Material color="#d4b77e" metalness={.55}/></mesh>
     <mesh position={[0,16.7,0]}><sphereGeometry args={[.18,12,10]}/><meshStandardMaterial color="#d8bd83" metalness={.45}/></mesh>
     <mesh position={[0,17.25,0]} rotation={[0,0,Math.PI/2]}><boxGeometry args={[1.2,.025,.025]}/><meshBasicMaterial color="#d7d1c4"/></mesh>
   </group>;
