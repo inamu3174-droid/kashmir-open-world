@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   MapPin, CloudSun, Clock3, Play, Pause, Settings2, Volume2,
-  Maximize2, X, Mountain, LocateFixed
+  Maximize2, X, Mountain
 } from "lucide-react";
 import GameScene from "./game/GameScene.jsx";
+import MapPanel from "./game/map/MapPanel.jsx";
 import { useGameStore } from "./store/gameStore";
 
 function Joystick({ onMove, look = false }) {
@@ -138,6 +139,7 @@ export default function App() {
               <span>WASD TO MOVE</span>
               <span>DRAG TO LOOK</span>
               <span>SPACE TO JUMP</span>
+              <span>M FOR MAP</span>
             </div>
           </div>
           <div className="intro-bottom">
@@ -167,14 +169,7 @@ export default function App() {
             </div>
           </header>
 
-          <div className="minimap">
-            <div className="map-grid" />
-            <div className="map-water" />
-            <div className="map-road" />
-            <span className="map-player"><LocateFixed size={15} /></span>
-            <span className="map-label">SRINAGAR</span>
-            <span className="map-north">N</span>
-          </div>
+          <MapPanel />
 
           <div className="hud-bottom">
             <div className="control-hint">

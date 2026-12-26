@@ -3,16 +3,13 @@ import {useFrame,useThree} from "@react-three/fiber";
 import {useKeyboardControls} from "@react-three/drei";
 import * as THREE from "three";
 import {useGameStore} from "../../store/gameStore";
+import {areaName,heightAt,isBlocked} from "../map/srinagar";
 
-const SOLID_BUILDINGS=[
-  [-11,-9,4.5,4.1], [11,-10,4.5,4.1], [-11,-35,5,4.6], [11,-35,5,4.6],
-  [-23,-22,4,5], [23,-22,4,5], [-9,8,4.5,3.5], [10,8,4.5,3.5],
-  [33,-10,4,4.5], [34,-72,4.5,4.5]
-];
+export const playerState={x:0,z:14,yaw:Math.PI};
 
 export default function Player({mobileMove,lookRef,jumpPulse,run}) {
   const ref=useRef(), torso=useRef(), leftLeg=useRef(), rightLeg=useRef(), leftArm=useRef(), rightArm=useRef();
-  const velocity=useRef(new THREE.Vector3()), vy=useRef(0), grounded=useRef(true), lastArea=useRef("");
+  const velocity=useRef(new THREE.Vector3()), vy=useRef(0), grounded=useRef(true), lastArea=useRef(""), height=useRef(0);
   const yaw=useRef(0), pitch=useRef(.32);
   const [,get]=useKeyboardControls();
   const {camera}=useThree();
@@ -36,21 +33,23 @@ export default function Player({mobileMove,lookRef,jumpPulse,run}) {
     const right=new THREE.Vector3(Math.cos(yaw.current),0,-Math.sin(yaw.current));
     const desired=new THREE.Vector3().addScaledVector(forward,input.y).addScaledVector(right,input.x);
     if(desired.lengthSq()>1)desired.normalize();
-    const sprint=!!(run||keys.run), maxSpeed=sprint?9.2:5.4;
+    const sprint=!!(run||keys.run), maxSpeed=sprint?18:6;
     const target=desired.multiplyScalar(maxSpeed);
     velocity.current.x=THREE.MathUtils.damp(velocity.current.x,target.x,desired.lengthSq()>.001?19:14,dt);
     velocity.current.z=THREE.MathUtils.damp(velocity.current.z,target.z,desired.lengthSq()>.001?19:14,dt);
-    let nextX=THREE.MathUtils.clamp(ref.current.position.x+velocity.current.x*dt,-105,105);
-    let nextZ=THREE.MathUtils.clamp(ref.current.position.z+velocity.current.z*dt,-122,48);
-    for(const [bx,bz,hw,hd] of SOLID_BUILDINGS){
-      const px=nextX-bx,pz=nextZ-bz, ox=hw+.62-Math.abs(px), oz=hd+.62-Math.abs(pz);
-      if(ox>0&&oz>0){if(ox<oz)nextX=bx+Math.sign(px||1)*(hw+.62);else nextZ=bz+Math.sign(pz||1)*(hd+.62);}
-    }
-    ref.current.position.x=nextX; ref.current.position.z=nextZ;
-    if(jumpPulse.current&&grounded.current){vy.current=7.1;grounded.current=false;jumpPulse.current=false;}
+    const pos=ref.current.position;
+    // Fast travel from the map.
+    const travel=useGameStore.getState().travel;
+    if(travel){pos.set(travel[0],heightAt(...travel),travel[1]);height.current=0;camera.position.set(pos.x,pos.y+6,pos.z+9);useGameStore.getState().set({travel:null});}
+    // Test each axis separately so the player slides along walls and shorelines.
+    const nextX=pos.x+velocity.current.x*dt; if(!isBlocked(nextX,pos.z))pos.x=nextX;
+    const nextZ=pos.z+velocity.current.z*dt; if(!isBlocked(pos.x,nextZ))pos.z=nextZ;
+    if(jumpPulse.current&&grounded.current){vy.current=7.1;grounded.current=false;}
+    jumpPulse.current=false;
     vy.current-=20*dt;
-    ref.current.position.y=Math.max(0,ref.current.position.y+vy.current*dt);
-    if(ref.current.position.y===0){vy.current=0;grounded.current=true;}
+    height.current=Math.max(0,height.current+vy.current*dt);
+    if(height.current===0){vy.current=0;grounded.current=true;}
+    pos.y=heightAt(pos.x,pos.z)+height.current;
     const moving=velocity.current.length()>.22;
     if(moving){
       const facing=Math.atan2(velocity.current.x,velocity.current.z);
@@ -69,14 +68,16 @@ export default function Player({mobileMove,lookRef,jumpPulse,run}) {
       ref.current.position.y+1.65+8.5*Math.sin(pitch.current),
       ref.current.position.z+Math.cos(yaw.current)*horizontal
     );
+    desiredCamera.y=Math.max(desiredCamera.y,heightAt(desiredCamera.x,desiredCamera.z)+2);
     camera.position.lerp(desiredCamera,1-Math.exp(-7*dt));
     camera.lookAt(ref.current.position.x,ref.current.position.y+1.55,ref.current.position.z);
-    const x=ref.current.position.x,z=ref.current.position.z;
-    const area=x>36&&z<-4?"Dal Lake":x>17&&z<-4?"Dal Lake Boulevard":z<-16?"Lal Chowk":"Srinagar Old City";
+    const x=pos.x,z=pos.z;
+    const area=areaName(x,z);
+    playerState.x=x;playerState.z=z;playerState.yaw=ref.current.rotation.y;
     if(lastArea.current!==area){lastArea.current=area;useGameStore.getState().set({location:area});}
   });
 
-  return <group ref={ref} position={[0,0,7]}>
+  return <group ref={ref} position={[0,0,14]}>
     <group ref={torso}>
       <mesh castShadow position={[0,1.15,0]}><capsuleGeometry args={[.34,.78,6,12]}/><meshStandardMaterial color="#263f38" roughness={.78}/></mesh>
       <mesh castShadow position={[0,1.92,0]}><sphereGeometry args={[.29,18,14]}/><meshStandardMaterial color="#c99572" roughness={.8}/></mesh>
