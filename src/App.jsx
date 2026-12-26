@@ -6,45 +6,61 @@ import {
 import GameScene from "./game/GameScene.jsx";
 import { useGameStore } from "./store/gameStore";
 
-function Joystick({ onMove }) {
+function Joystick({ onMove, look = false }) {
   const [knob, setKnob] = useState({ x: 0, y: 0 });
   const origin = useRef(null);
-
+  const previous = useRef(null);
   function handleMove(event) {
     if (!origin.current) return;
     const dx = event.clientX - origin.current.x;
     const dy = event.clientY - origin.current.y;
     const length = Math.max(1, Math.hypot(dx, dy));
     const scale = Math.min(1, 48 / length);
-    const x = dx * scale;
-    const y = dy * scale;
+    const x = dx * scale, y = dy * scale;
     setKnob({ x, y });
-    onMove({ x: x / 48, y: -y / 48 });
+    if (look) {
+      const px = event.clientX - previous.current.x;
+      const py = event.clientY - previous.current.y;
+      onMove(px, py);
+      previous.current = { x: event.clientX, y: event.clientY };
+    } else onMove({ x: x / 48, y: -y / 48 });
   }
-
   function stopMove() {
     origin.current = null;
+    previous.current = null;
     setKnob({ x: 0, y: 0 });
-    onMove({ x: 0, y: 0 });
+    if (!look) onMove({ x: 0, y: 0 });
   }
+  return <div className={look ? "joystick look-joystick" : "joystick"}
+    onPointerDown={(event) => {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      origin.current = { x: event.clientX, y: event.clientY };
+      previous.current = { x: event.clientX, y: event.clientY };
+    }}
+    onPointerMove={handleMove} onPointerUp={stopMove} onPointerCancel={stopMove}>
+    <div className="joystick-knob" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }}/>
+    {look && <span className="look-mark">LOOK</span>}
+  </div>;
+}
 
-  return (
-    <div
-      className="joystick"
-      onPointerDown={(event) => {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        origin.current = { x: event.clientX, y: event.clientY };
-      }}
-      onPointerMove={handleMove}
-      onPointerUp={stopMove}
-      onPointerCancel={stopMove}
-    >
-      <div
-        className="joystick-knob"
-        style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }}
-      />
-    </div>
-  );
+function MouseLook({ lookRef, enabled }) {
+  const pointer = useRef(null);
+  if (!enabled) return null;
+  return <div className="mouse-look-surface"
+    onPointerDown={(event) => {
+      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      pointer.current = { x: event.clientX, y: event.clientY };
+    }}
+    onPointerMove={(event) => {
+      if (!pointer.current) return;
+      lookRef.current.x += event.clientX - pointer.current.x;
+      lookRef.current.y += event.clientY - pointer.current.y;
+      pointer.current = { x: event.clientX, y: event.clientY };
+    }}
+    onPointerUp={() => { pointer.current = null; }}
+    onPointerCancel={() => { pointer.current = null; }}
+  />;
 }
 
 const settingOptions = [
@@ -57,6 +73,7 @@ const settingOptions = [
 export default function App() {
   const game = useGameStore();
   const [mobileMove, setMobileMove] = useState({ x: 0, y: 0 });
+  const lookRef = useRef({ x: 0, y: 0 });
   const [run, setRun] = useState(false);
   const [clock, setClock] = useState("09:42");
   const jumpPulse = useRef(false);
@@ -96,8 +113,10 @@ export default function App() {
   return (
     <main className="game-shell">
       <div className="world-layer">
-        <GameScene mobileMove={mobileMove} jumpPulse={jumpPulse} run={run} />
+        <GameScene mobileMove={mobileMove} lookRef={lookRef} jumpPulse={jumpPulse} run={run} />
       </div>
+
+      <MouseLook lookRef={lookRef} enabled={game.started && !game.paused} />
 
       {!game.started && (
         <section className="intro-screen">
@@ -174,8 +193,9 @@ export default function App() {
           </div>
 
           <div className="mobile-controls">
-            <Joystick onMove={setMobileMove} />
+            <div className="mobile-left"><Joystick onMove={setMobileMove} /><span className="control-label">MOVE</span></div>
             <div className="mobile-right">
+              <div className="mobile-look"><Joystick look onMove={(dx,dy) => { lookRef.current.x += dx; lookRef.current.y += dy; }} /></div>
               <button
                 className="touch-action"
                 onPointerDown={() => setRun(true)}
