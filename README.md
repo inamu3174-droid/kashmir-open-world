@@ -1,3 +1,12 @@
 # Kashmir Open World
 
 Playable browser-based 3D exploration game set in Kashmir.
+
+## The map
+
+A compressed (1 unit = 4 m) Srinagar, built from approximate real coordinates: the Jhelum and its seven old bridges, Lal Chowk, Khanqah-e-Moula, Jamia Masjid, Hazratbal, Dal Lake, the Boulevard, Shankaracharya and Hari Parbat.
+All models and textures are generated in code.
+
+Run with `npm install && npm run dev`. WASD to move, Shift to run, M or click the minimap for fast travel, E to interact (drive a car, board a shikara, read about a place).
+
+Map data lives in `src/game/map/srinagar.js`.
