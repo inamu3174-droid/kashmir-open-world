@@ -62,7 +62,7 @@ function Houseboat({position, rotation=0}) {
       <mesh position={[0,.45,0]} castShadow><boxGeometry args={[10,1.1,3.1]}/><meshStandardMaterial color="#553e32"/></mesh>
       <mesh position={[0,1.75,0]} castShadow><boxGeometry args={[7.2,2.1,2.65]}/><meshStandardMaterial color="#9b7858"/></mesh>
       <mesh position={[0,2.95,0]}><boxGeometry args={[7.8,.35,3.1]}/><meshStandardMaterial color="#3f4d3d"/></mesh>
-      {[-2.2,0,2.2].map((x)=> <mesh key={x} position={[x,1.9,1.35]}><boxGeometry args={[1.1,1.1,.08]}/><meshStandardMaterial color="#294d54" metalness:.15/></mesh>)}
+      {[-2.2,0,2.2].map((x)=> <mesh key={x} position={[x,1.9,1.35]}><boxGeometry args={[1.1,1.1,.08]}/><meshStandardMaterial color="#294d54" metalness={.15}/></mesh>)}
       <mesh position={[0,3.45,0]}><boxGeometry args={[.18,.9,.18]}/><meshStandardMaterial color="#6b4937"/></mesh>
     </group>
   );
@@ -134,7 +134,7 @@ export default function World({season, weather, timeOfDay}) {
         <planeGeometry args={[28,90]}/><meshStandardMaterial color="#77786c"/>
       </mesh>
       <mesh rotation={[-Math.PI/2,0,0]} position={[35,-.12,-42]}>
-        <planeGeometry args={[56,94]}/><meshStandardMaterial color="#3d7580" roughness={.18} metalness:.12/>
+        <planeGeometry args={[56,94]}/><meshStandardMaterial color="#3d7580" roughness={.18} metalness={.12}/>
       </mesh>
       <mesh rotation={[-Math.PI/2,0,0]} position={[24,.015,-39]}>
         <planeGeometry args={[1.1,90]}/><meshStandardMaterial color="#d5c39a"/>
@@ -153,7 +153,7 @@ export default function World({season, weather, timeOfDay}) {
       <mesh rotation={[-Math.PI/2,0,0]} position={[11,.02,-42]}>
         <planeGeometry args={[5,100]}/><meshStandardMaterial color="#c3b28e"/>
       </mesh>
-      {[-8,-27,-48,-67].map((z,i)=><Houseboat key={z} position={[36+(i%2)*7,.1,z]} rotation:i%2?.08:-.06/>)}
+      {[-8,-27,-48,-67].map((z,i)=><Houseboat key={z} position={[36+(i%2)*7,.1,z]} rotation={i%2 ? .08 : -.06}/>)}
       <Shikara position={[28,.16,-28]} rotation={.18}/>
       <Shikara position={[48,.12,-51]} rotation={-.3}/>
       <Shikara position={[43,.12,-9]} rotation={.4}/>
