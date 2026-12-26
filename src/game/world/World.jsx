@@ -16,33 +16,40 @@ function Window({position, width=1, height=1.25, color="#243d42"}) {
 }
 
 function Building({position, size=[7,8,7], color="#b99576", roof="#55473d", shop=false, seed=0, style="heritage"}) {
-  const [w,h,d]=size;
-  const floors=Math.max(2,Math.floor(h/2.7));
-  const count=Math.max(2,Math.floor(w/1.9));
+  const [w,h,d]=size, floors=Math.max(2,Math.floor(h/2.7)), count=Math.max(2,Math.floor(w/1.9));
+  const signColors=["#244a49","#34485a","#704331","#455b42","#5a3d52"];
+  const sign=signColors[seed%signColors.length];
   return <group position={position}>
     <mesh position={[0,h/2,0]} castShadow receiveShadow><boxGeometry args={[w,h,d]}/><Material color={color}/></mesh>
-    <mesh position={[0,.24,d/2+.04]}><boxGeometry args={[w+.16,.42,.16]}/><Material color="#594638"/></mesh>
+    {/* shopfront glazing and traditional timber framing */}
+    {shop&&<group position={[0,1.12,d/2+.12]}>
+      <mesh><boxGeometry args={[w*.9,2.05,.16]}/><Material color="#263b3c" roughness={.28}/></mesh>
+      {[-.3,.3].map(x=><mesh key={x} position={[x*w*.9,0,.1]}><boxGeometry args={[.07,1.92,.05]}/><Material color="#c4a477"/></mesh>)}
+      <mesh position={[0,1.23,.12]}><boxGeometry args={[w*.96,.52,.22]}/><Material color={sign}/></mesh>
+      <mesh position={[0,1.55,.25]}><boxGeometry args={[w*.72,.055,.035]}/><Material color="#d7bd8a"/></mesh>
+      <mesh position={[0,2.02,.12]}><boxGeometry args={[w*1.02,.13,.42]}/><Material color="#e0d0b5"/></mesh>
+      {[-.32,0,.32].map(x=><mesh key={x} position={[x*w,1.05,.36]}><boxGeometry args={[w*.27,.12,.62]}/><Material color={seed%2?"#8d4935":"#42605b"}/></mesh>)}
+    </group>}
     {Array.from({length:floors},(_,floor)=>Array.from({length:count},(_,i)=>{
-      const x=(i-(count-1)/2)*(w/count);
-      const y=1.55+floor*2.45;
+      const x=(i-(count-1)/2)*(w/count), y=3.05+floor*2.35;
       return <group key={`${floor}-${i}`}>
-        <Window position={[x,y,d/2+.09]} width={Math.min(1.05,w/count*.68)} height={floor===0&&shop?1.45:1.12} color={seed%3===0?"#31515a":"#293f45"}/>
-        {style==="heritage"&&floor>0&&<mesh position={[x,y+.7,d/2+.22]}><boxGeometry args={[Math.min(1.45,w/count*.88),.12,.46]}/><Material color="#b99b72"/></mesh>}
+        <mesh position={[x,y,d/2+.08]}><boxGeometry args={[Math.min(1.25,w/count*.72),1.38,.13]}/><Material color="#604b3c"/></mesh>
+        <mesh position={[x,y,d/2+.16]}><boxGeometry args={[Math.min(1.02,w/count*.58),1.12,.08]}/><Material color={seed%3===0?"#29434a":"#344f55"} roughness={.25}/></mesh>
+        <mesh position={[x,y,d/2+.22]}><boxGeometry args={[.065,1.16,.04]}/><Material color="#d1b78c"/></mesh>
+        <mesh position={[x,y,d/2+.23]}><boxGeometry args={[1.08,.065,.04]}/><Material color="#d1b78c"/></mesh>
+        <mesh position={[x,y-.78,d/2+.28]}><boxGeometry args={[1.3,.12,.48]}/><Material color="#a98b68"/></mesh>
+        {style==="heritage"&&<mesh position={[x,y+.79,d/2+.18]}><boxGeometry args={[1.45,.12,.34]}/><Material color="#bda17a"/></mesh>}
       </group>;
     }))}
-    {Array.from({length:floors-1},(_,i)=><mesh key={i} position={[0,2.75+i*2.45,d/2+.18]}><boxGeometry args={[w+.28,.16,.42]}/><Material color="#8c7259"/></mesh>)}
-    {shop&&<group position={[0,.95,d/2+.2]}>
-      <mesh><boxGeometry args={[w*.82,1.8,.18]}/><Material color="#243d3a" roughness={.45}/></mesh>
-      <mesh position={[0,1.02,.04]}><boxGeometry args={[w*.9,.22,.32]}/><Material color="#b68c58"/></mesh>
-      <mesh position={[0,-1.02,.08]}><boxGeometry args={[w*.88,.16,.34]}/><Material color="#d0b17c"/></mesh>
-    </group>}
+    {Array.from({length:floors-1},(_,i)=><mesh key={i} position={[0,2.55+i*2.35,d/2+.18]}><boxGeometry args={[w+.28,.15,.38]}/><Material color="#8c7259"/></mesh>)}
+    {/* projecting green metal shop awnings */}
+    {shop&&<mesh position={[0,2.22,d/2+.55]} rotation={[-.12,0,0]}><boxGeometry args={[w*1.02,.12,.95]}/><Material color={seed%2?"#426052":"#31544e"}/></mesh>}
     <mesh position={[0,h+.22,0]} castShadow><boxGeometry args={[w+.38,.44,d+.38]}/><Material color={roof}/></mesh>
     <mesh position={[0,h+.62,0]}><boxGeometry args={[w*.82,.28,d*.82]}/><Material color={style==="heritage"?"#76604c":"#66574a"}/></mesh>
     {style==="heritage"&&[-1,1].map(side=><mesh key={side} position={[side*(w/2-.45),h+.82,0]}><boxGeometry args={[.18,.55,d*.72]}/><Material color="#d0b58b"/></mesh>)}
     <mesh position={[0,.12,0]}><boxGeometry args={[w+.3,.24,d+.3]}/><Material color="#756653"/></mesh>
   </group>;
 }
-
 function ChinarTree({position, autumn=false}) {
   return <group position={position}>
     <mesh position={[0,1.9,0]} castShadow><cylinderGeometry args={[.25,.42,3.8,9]}/><Material color="#594738"/></mesh>
@@ -51,22 +58,44 @@ function ChinarTree({position, autumn=false}) {
 }
 
 function GhantaGhar() {
+  const brick="#8f4936", dark="#49352e", trim="#d0b18a";
   return <group position={[0,0,-24]}>
-    <mesh position={[0,5.1,0]} castShadow><boxGeometry args={[5.2,10.2,5.2]}/><Material color="#d8d0bd"/></mesh>
-    <mesh position={[0,10.7,0]}><boxGeometry args={[5.7,1.1,5.7]}/><Material color="#b6a68c"/></mesh>
-    <mesh position={[0,13.2,0]}><cylinderGeometry args={[1.65,2.25,4.2,4]}/><Material color="#b9ad96"/></mesh>
-    <mesh position={[0,15.55,0]}><coneGeometry args={[1.5,1.8,4]}/><Material color="#334d43"/></mesh>
-    {[-1,1].map(side=><group key={side} position={[side*2.64,5.6,0]}>
-      <mesh><circleGeometry args={[1.25,32]}/><meshStandardMaterial color="#efe7d3" side={2}/></mesh>
-      <mesh position={[0,0,.025]}><ringGeometry args={[1.1,1.2,32]}/><meshBasicMaterial color="#354c42"/></mesh>
-      <mesh position={[0,.22,.04]}><boxGeometry args={[.07,.65,.04]}/><meshBasicMaterial color="#263b32"/></mesh>
-      <mesh position={[.24,-.08,.05]} rotation={[0,0,-.55]}><boxGeometry args={[.06,.48,.04]}/><meshBasicMaterial color="#263b32"/></mesh>
+    {/* circular stone plinth and stepped base */}
+    <mesh position={[0,.12,0]} receiveShadow><cylinderGeometry args={[5.1,5.35,.24,48]}/><Material color="#b9b3a3"/></mesh>
+    <mesh position={[0,.34,0]}><cylinderGeometry args={[4.55,4.8,.22,48]}/><Material color="#d1c7b2"/></mesh>
+    <mesh position={[0,1.9,0]} castShadow receiveShadow><boxGeometry args={[4.35,3.25,4.35]}/><Material color={brick}/></mesh>
+    {[-1,1].map(s=><mesh key={s} position={[s*2.2,1.9,0]}><boxGeometry args={[.18,3.25,4.5]}/><Material color={trim}/></mesh>)}
+    <mesh position={[0,3.56,0]}><boxGeometry args={[4.8,.28,4.8]}/><Material color={dark}/></mesh>
+    {/* tall brick shaft */}
+    <mesh position={[0,7.35,0]} castShadow><boxGeometry args={[3.7,7.35,3.7]}/><Material color={brick}/></mesh>
+    {[-1,1].map(s=><mesh key={s} position={[s*1.88,7.35,0]}><boxGeometry args={[.16,7.45,3.82]}/><Material color={trim}/></mesh>)}
+    {[4.15,10.65].map(y=><mesh key={y} position={[0,y,0]}><boxGeometry args={[4.05,.22,4.05]}/><Material color={dark}/></mesh>)}
+    {/* recessed arched entry */}
+    <mesh position={[0,1.35,2.19]}><boxGeometry args={[1.25,2.2,.12]}/><Material color="#3c302b"/></mesh>
+    <mesh position={[0,2.52,2.28]}><torusGeometry args={[.62,.12,8,24,Math.PI]}/><Material color={trim}/></mesh>
+    {/* four clock faces with deep frames */}
+    {[[0,0,1],[0,Math.PI,1],[0,Math.PI/2,1],[0,-Math.PI/2,1]].map((v,i)=><group key={i} position={[Math.sin(i*Math.PI/2)*1.92,8.15,Math.cos(i*Math.PI/2)*1.92]} rotation={[0,i*Math.PI/2,0]}>
+      <mesh><boxGeometry args={[2.05,2.05,.22]}/><Material color={dark}/></mesh>
+      <mesh position={[0,0,.13]}><circleGeometry args={[.88,48]}/><meshStandardMaterial color="#e8dfc8"/></mesh>
+      <mesh position={[0,0,.18]}><ringGeometry args={[.91,.99,48]}/><meshStandardMaterial color={trim}/></mesh>
+      {Array.from({length:12},(_,n)=><mesh key={n} position={[Math.sin(n*Math.PI/6)*.72,Math.cos(n*Math.PI/6)*.72,.2]}><boxGeometry args={[.055,.13,.025]}/><meshBasicMaterial color="#292b29"/></mesh>)}
+      <mesh position={[0,.12,.22]}><boxGeometry args={[.055,.52,.035]}/><meshBasicMaterial color="#292b29"/></mesh>
+      <mesh position={[.18,-.08,.23]} rotation={[0,0,-.62]}><boxGeometry args={[.05,.42,.035]}/><meshBasicMaterial color="#292b29"/></mesh>
+      <mesh position={[0,0,.25]}><circleGeometry args={[.07,16]}/><meshBasicMaterial color="#9c6542"/></mesh>
     </group>)}
-    <mesh position={[0,1.3,2.66]}><boxGeometry args={[1.5,2.6,.12]}/><Material color="#354c42"/></mesh>
-    <mesh position={[0,18,0]}><sphereGeometry args={[.22,10,10]}/><meshStandardMaterial color="#d9bd7c" emissive="#8b6b35" emissiveIntensity={.35}/></mesh>
+    {/* projecting cornice and Kashmiri pagoda roof */}
+    <mesh position={[0,10.95,0]}><boxGeometry args={[4.8,.3,4.8]}/><Material color={trim}/></mesh>
+    <mesh position={[0,11.25,0]}><boxGeometry args={[4.35,.28,4.35]}/><Material color={dark}/></mesh>
+    <mesh position={[0,12.15,0]}><cylinderGeometry args={[2.25,2.45,1.45,4]}/><Material color={brick}/></mesh>
+    <mesh position={[0,13.05,0]}><boxGeometry args={[4.9,.24,4.9]}/><Material color={dark}/></mesh>
+    <mesh position={[0,13.62,0]}><coneGeometry args={[2.55,1.15,4]}/><Material color="#5a4638"/></mesh>
+    <mesh position={[0,14.45,0]}><coneGeometry args={[1.65,1.2,4]}/><Material color="#8e4936"/></mesh>
+    <mesh position={[0,15.22,0]}><coneGeometry args={[.85,1.05,4]}/><Material color="#493c32"/></mesh>
+    <mesh position={[0,16.05,0]}><cylinderGeometry args={[.045,.08,1.1,8]}/><Material color="#d4b77e" metalness:.55/></mesh>
+    <mesh position={[0,16.7,0]}><sphereGeometry args={[.18,12,10]}/><meshStandardMaterial color="#d8bd83" metalness={.45}/></mesh>
+    <mesh position={[0,17.25,0]} rotation={[0,0,Math.PI/2]}><boxGeometry args={[1.2,.025,.025]}/><meshBasicMaterial color="#d7d1c4"/></mesh>
   </group>;
 }
-
 function Road({position, size, vertical=false, color="#343a3a", markings=true}) {
   const [w,l]=size;
   return <group position={position} rotation={[-Math.PI/2,0,0]}>
@@ -74,6 +103,36 @@ function Road({position, size, vertical=false, color="#343a3a", markings=true}) 
     {markings&&Array.from({length:Math.floor(l/7)},(_,i)=><mesh key={i} position={[0,-l/2+3.5+i*7,.012]}><planeGeometry args={[.16,3.2]}/><meshBasicMaterial color="#e4d6ad"/></mesh>)}
     <mesh position={[-w/2+.65,0,.018]}><planeGeometry args={[.12,l]}/><meshBasicMaterial color="#c9b98e"/></mesh>
     <mesh position={[w/2-.65,0,.018]}><planeGeometry args={[.12,l]}/><meshBasicMaterial color="#c9b98e"/></mesh>
+  </group>;
+}
+
+function StreetLamp({position}) {
+  return <group position={position}>
+    <mesh position={[0,2.5,0]}><cylinderGeometry args={[.07,.11,5,8]}/><Material color="#343b39" metalness={.55}/></mesh>
+    <mesh position={[0,5.05,0]}><boxGeometry args={[.5,.18,.5]}/><Material color="#303a37"/></mesh>
+    <mesh position={[0,5.35,0]}><sphereGeometry args={[.2,12,10]}/><meshStandardMaterial color="#f6dfad" emissive="#f2c879" emissiveIntensity={.35}/></mesh>
+    <mesh position={[0,5.62,0]}><coneGeometry args={[.32,.18,8]}/><Material color="#303a37"/></mesh>
+  </group>;
+}
+function PlazaBench({position,rotation=0}) {
+  return <group position={position} rotation={[0,rotation,0]}>
+    <mesh position={[0,.55,0]}><boxGeometry args={[2.2,.16,.55]}/><Material color="#684a35"/></mesh>
+    <mesh position={[0,.9,-.22]}><boxGeometry args={[2.2,.55,.12]}/><Material color="#79563c"/></mesh>
+    {[-.8,.8].map(x=><mesh key={x} position={[x,.28,0]}><boxGeometry args={[.12,.55,.48]}/><Material color="#343b38" metalness={.35}/></mesh>)}
+  </group>;
+}
+function Bollards({position,count=8,spacing=1.5}) {
+  return <group position={position}>{Array.from({length:count},(_,i)=><group key={i} position={[(i-(count-1)/2)*spacing,0,0]}>
+    <mesh position={[0,.42,0]}><cylinderGeometry args={[.16,.2,.84,10]}/><Material color="#77766d"/></mesh>
+    <mesh position={[0,.86,0]}><cylinderGeometry args={[.18,.16,.12,10]}/><Material color="#c8b991"/></mesh>
+  </group>)}</group>;
+}
+function MarketStall({position,color="#a65d42"}) {
+  return <group position={position}>
+    <mesh position={[0,.75,0]}><boxGeometry args={[2.2,1.45,1.2]}/><Material color="#8a674a"/></mesh>
+    <mesh position={[0,1.62,0]}><boxGeometry args={[2.65,.16,1.6]}/><Material color={color}/></mesh>
+    {[-1,1].map(x=><mesh key={x} position={[x*1.05,1.2,0]}><cylinderGeometry args={[.045,.045,1.6,6]}/><Material color="#594b3b"/></mesh>)}
+    {[-.65,0,.65].map(x=><mesh key={x} position={[x,.25,.64]}><boxGeometry args={[.52,.42,.08]}/><Material color={x===0?"#b88d4e":"#627d69"}/></mesh>)}
   </group>;
 }
 
@@ -123,6 +182,17 @@ export default function World({season, weather, timeOfDay}) {
     <Road position={[0,-.045,-20]} size={[7,72]} color="#77776b" markings={false}/>
     <Road position={[-17,-.08,-20]} size={[10,72]} vertical color="#4b504b"/>
     <Road position={[17,-.08,-20]} size={[10,72]} vertical color="#4b504b"/>
+
+    {/* Lal Chowk's pedestrian-first Ghanta Ghar plaza */}
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.025,-24]} receiveShadow><planeGeometry args={[31,29]}/><Material color="#c9c1ad"/></mesh>
+    {Array.from({length:16},(_,i)=><mesh key={i} rotation={[-Math.PI/2,0,0]} position={[-14.5+i*1.9,-.012,-24]}><planeGeometry args={[.055,28]}/><meshBasicMaterial color="#a89e89"/></mesh>)}
+    {Array.from({length:14},(_,i)=><mesh key={i} rotation={[-Math.PI/2,0,0]} position={[0,-.01,-37+i*2]}><planeGeometry args={[30,.055]}/><meshBasicMaterial color="#a89e89"/></mesh>)}
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.008,-24]}><ringGeometry args={[5.5,6.1,64]}/><meshBasicMaterial color="#8d806b"/></mesh>
+    <Bollards position={[-13,0,-24]} count={12} spacing={2.1}/><Bollards position={[13,0,-24]} count={12} spacing={2.1}/>
+    <PlazaBench position={[-10,0,-13]} rotation={Math.PI/2}/><PlazaBench position={[10,0,-13]} rotation={-Math.PI/2}/>
+    <PlazaBench position={[-10,0,-35]} rotation={Math.PI/2}/><PlazaBench position={[10,0,-35]} rotation={-Math.PI/2}/>
+    <StreetLamp position={[-13,0,-11]}/><StreetLamp position={[13,0,-11]}/><StreetLamp position={[-13,0,-38]}/><StreetLamp position={[13,0,-38]}/>
+    <MarketStall position={[-8,0,-5]} color="#476252"/><MarketStall position={[8,0,-5]} color="#8a4d3b"/>
     <GhantaGhar/>
     <Building position={[-11,0,-9]} size={[8,9,7]} color="#b17f60" shop seed={0}/>
     <Building position={[11,0,-10]} size={[8,8,7]} color="#c1a27c" shop seed={1}/>
