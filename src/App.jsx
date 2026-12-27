@@ -5,7 +5,8 @@ import {
 } from "lucide-react";
 import GameScene from "./game/GameScene.jsx";
 import MapPanel from "./game/map/MapPanel.jsx";
-import { useGameStore, DEFAULTS, TIME_PRESETS, timeOfDay } from "./store/gameStore";
+import { useGameStore, DEFAULTS } from "./store/gameStore";
+import { AboutPanel, ExplorePanel, GamePanels, MissionCard, SettingsList, SettingsPanel, goTo } from "./components/Panels.jsx";
 import { loadSave, writeSave } from "./systems/saveSystem";
 import { startAudio } from "./game/audio/sound";
 import { resetFleet } from "./game/vehicles/fleet";
@@ -67,12 +68,6 @@ function MouseLook({ lookRef, enabled }) {
   />;
 }
 
-const settingOptions = [
-  { label: "GRAPHICS QUALITY", key: "quality", options: ["Low", "Medium", "High"] },
-  { label: "SEASON", key: "season", options: ["Spring", "Summer", "Autumn", "Winter"] },
-  { label: "WEATHER", key: "weather", options: ["Clear", "Cloudy", "Rain", "Snow", "Fog"] }
-];
-
 export default function App() {
   const game = useGameStore();
   const [mobileMove, setMobileMove] = useState({ x: 0, y: 0 });
@@ -80,6 +75,7 @@ export default function App() {
   const [run, setRun] = useState(false);
   const jumpPulse = useRef(false);
   const interactPulse = useRef(false);
+  const [menu, setMenu] = useState(null);
   const hasSave = !game.started && !!loadSave();
   const clock = `${String(Math.floor(game.minutes / 60)).padStart(2, "0")}:${String(game.minutes % 60).padStart(2, "0")}`;
 
@@ -88,7 +84,7 @@ export default function App() {
     const save = () => { if (useGameStore.getState().started) writeSave(useGameStore.getState()); };
     const tick = window.setInterval(() => {
       const state = useGameStore.getState();
-      if (!state.started || state.paused) return;
+      if (!state.started || state.paused || state.panel) return;
       state.set({ minutes: (state.minutes + 1) % 1440 });
     }, 1000);
     const saver = window.setInterval(save, 4000);
@@ -105,7 +101,9 @@ export default function App() {
   useEffect(() => {
     function onKeyDown(event) {
       if (event.key === "Escape") {
-        useGameStore.getState().set({ paused: !useGameStore.getState().paused });
+        const state = useGameStore.getState();
+        if (state.panel) state.set({ panel: null });
+        else if (state.started) state.set({ paused: !state.paused });
       }
       if (event.code === "Space" && useGameStore.getState().started && !useGameStore.getState().paused) {
         jumpPulse.current = true;
@@ -120,9 +118,16 @@ export default function App() {
     startAudio();
     if (fresh) {
       resetFleet();
-      game.set({ discovered: DEFAULTS.discovered, minutes: DEFAULTS.minutes, travel: DEFAULTS.position });
+      const { region, money, inventory, mission, openDoors, discovered, minutes, position } = DEFAULTS;
+      game.set({ region, money, inventory, mission, openDoors, discovered, minutes, travel: position });
     }
-    game.set({ started: true, paused: false });
+    setMenu(null);
+    game.set({ started: true, paused: false, panel: null, message: null });
+  }
+
+  function restart() {
+    startGame(true);
+    game.set({ settingsOpen: false });
   }
 
   return (
@@ -151,6 +156,9 @@ export default function App() {
                 <Play size={15} fill="currentColor" /> {hasSave ? "CONTINUE" : "PLAY GAME"}
               </button>
               {hasSave && <button className="secondary-button" onClick={() => startGame(true)}>NEW GAME</button>}
+              <button className="secondary-button" onClick={() => setMenu("explore")}>EXPLORE KASHMIR</button>
+              <button className="secondary-button" onClick={() => setMenu("settings")}>SETTINGS</button>
+              <button className="secondary-button" onClick={() => setMenu("about")}>ABOUT</button>
             </div>
             <div className="intro-foot">
               <span>WASD TO MOVE</span>
@@ -168,13 +176,18 @@ export default function App() {
         </section>
       )}
 
+      {!game.started && menu === "explore" && <ExplorePanel onClose={() => setMenu(null)} onPick={(region) => { startGame(false); goTo(region); }} />}
+      {!game.started && menu === "settings" && <SettingsPanel onClose={() => setMenu(null)} />}
+      {!game.started && menu === "about" && <AboutPanel onClose={() => setMenu(null)} />}
+      {game.started && <GamePanels />}
+
       {game.started && (
         <>
           <header className="hud-top">
             <div className="location-card">
               <span className="hud-kicker">CURRENT AREA</span>
               <strong><MapPin size={14} /> {game.location}</strong>
-              <small>SRINAGAR · KASHMIR</small>
+              <small>{game.region.toUpperCase()} · KASHMIR</small>
             </div>
             <div className="hud-right">
               <div className="weather-pill">
@@ -187,6 +200,7 @@ export default function App() {
             </div>
           </header>
 
+          <MissionCard />
           <MapPanel />
 
           {game.prompt && (
@@ -252,35 +266,8 @@ export default function App() {
               <button className="secondary-button" onClick={() => game.set({ settingsOpen: !game.settingsOpen })}>
                 <Settings2 size={15} /> SETTINGS
               </button>
-              {game.settingsOpen && (
-                <div className="settings-list">
-                  {settingOptions.map((setting) => (
-                    <label key={setting.key}>
-                      {setting.label}
-                      <select
-                        value={game[setting.key]}
-                        onChange={(event) => game.set({ [setting.key]: event.target.value })}
-                      >
-                        {setting.options.map((option) => <option key={option}>{option}</option>)}
-                      </select>
-                    </label>
-                  ))}
-                  <label>
-                    TIME OF DAY
-                    <select value={timeOfDay(game.minutes)} onChange={(event) => game.set({ minutes: TIME_PRESETS[event.target.value] })}>
-                      {Object.keys(TIME_PRESETS).map((option) => <option key={option}>{option}</option>)}
-                    </select>
-                  </label>
-                  <label>
-                    SOUND VOLUME
-                    <input type="range" min="0" max="1" step="0.05" value={game.volume} onChange={(event) => game.set({ volume: Number(event.target.value) })} />
-                  </label>
-                  <label>
-                    CAMERA SENSITIVITY
-                    <input type="range" min="0.4" max="2" step="0.1" value={game.sensitivity} onChange={(event) => game.set({ sensitivity: Number(event.target.value) })} />
-                  </label>
-                </div>
-              )}
+              {game.settingsOpen && <SettingsList />}
+              <button className="secondary-button" onClick={restart}>RESTART</button>
               <button
                 className="secondary-button"
                 onClick={() => { writeSave(game); game.set({ started: false, paused: false, settingsOpen: false }); }}

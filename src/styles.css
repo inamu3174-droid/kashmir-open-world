@@ -28,3 +28,12 @@
 .pause-panel{max-height:calc(100% - 32px);overflow:auto}
 .settings-list input[type=range]{width:125px;accent-color:#d2c39f}
 @media(max-width:700px){.interact-prompt{bottom:200px}.toast{top:110px}}
+
+/* Menus, shop, missions */
+.panel-overlay{z-index:8}.panel-overlay .pause-options{margin-top:18px}
+.secondary-button:disabled{opacity:.45;cursor:default}
+.shop-item{justify-content:space-between}
+.mission-card{position:absolute;z-index:4;left:26px;top:122px;width:min(280px,45vw);display:grid;padding:11px 14px;background:#0d1612c4;border:1px solid #c9bd9b44;font-size:11px;line-height:1.6;pointer-events:none}
+.intro-screen{overflow-y:auto}
+@media(max-width:700px){.mission-card{left:12px;top:92px;font-size:10px}.toast{top:172px}}
+@media(max-height:520px){.intro-copy h1{font-size:44px;margin:8px 0}.intro-sub,.intro-foot,.intro-bottom{display:none}.mission-card{top:84px}.joystick,.mobile-look .joystick{width:88px;height:88px}.minimap{width:96px;height:96px;right:12px;bottom:130px}}

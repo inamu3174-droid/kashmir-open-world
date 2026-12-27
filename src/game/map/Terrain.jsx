@@ -3,9 +3,10 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { BRIDGES, HILLS, LAKE, RIVER, ROADS, random, heightAt, toWorld } from "./srinagar";
 import { asphaltTexture, groundTexture, woodTexture } from "./textures";
+import { useGroundWeather } from "../world/useGroundWeather";
 
 // Flat strip following a polyline, with texture length measured along the path.
-function ribbon(points, width, y) {
+export function ribbon(points, width, y) {
   const positions = [], uvs = [], index = [];
   let travelled = 0;
   points.forEach(([x, z], i) => {
@@ -53,7 +54,7 @@ const waterFragment = `
     #include <fog_fragment>
   }`;
 
-function useWaterMaterial(sky) {
+export function useWaterMaterial() {
   const material = useMemo(() => new THREE.ShaderMaterial({
     fog: true,
     side: THREE.DoubleSide,
@@ -63,8 +64,11 @@ function useWaterMaterial(sky) {
       uTime: { value: 0 }, uSky: { value: new THREE.Color() }, uDeep: { value: new THREE.Color("#163c3d") }
     }])
   }), []);
-  material.uniforms.uSky.value.set(sky);
-  useFrame(({ clock }) => { material.uniforms.uTime.value = clock.elapsedTime; });
+  // The water mirrors whatever colour the sky fog is right now.
+  useFrame(({ clock, scene }) => {
+    material.uniforms.uTime.value = clock.elapsedTime;
+    if (scene.fog) material.uniforms.uSky.value.copy(scene.fog.color);
+  });
   return material;
 }
 
@@ -83,7 +87,7 @@ function Hill({ at, radius, height, color }) {
 }
 
 // Zabarwan to the east and the far Pir Panjal ring, snow capped.
-function Mountains({ season }) {
+export function Mountains({ season }) {
   const peaks = useMemo(() => {
     const rand = random(99), [cx, cz] = toWorld(34.1, 74.84), list = [];
     for (let ring = 0; ring < 2; ring++) {
@@ -127,7 +131,7 @@ function Bridge({ at, angle, wood }) {
   </group>;
 }
 
-export default function Terrain({ season, sky }) {
+export default function Terrain({ season }) {
   const assets = useMemo(() => {
     const lake = new THREE.ShapeGeometry(new THREE.Shape(LAKE.map(([x, z]) => new THREE.Vector2(x, -z))));
     lake.rotateX(-Math.PI / 2);
@@ -141,19 +145,21 @@ export default function Terrain({ season, sky }) {
       roads: ROADS.map((r, i) => ribbon(r.points, r.width, 0.09 + i * 0.004))
     };
   }, []);
-  const water = useWaterMaterial(sky);
+  const water = useWaterMaterial();
+  const roadMaterial = useMemo(() => new THREE.MeshStandardMaterial({ map: assets.asphalt, roughness: 0.95, side: THREE.DoubleSide }), [assets]);
+  const groundRef = useRef();
   const ground = { Spring: "#7d9455", Summer: "#6f8650", Autumn: "#94794c", Winter: "#e3e8ea" }[season];
+
+  useGroundWeather(groundRef, ground, roadMaterial);
 
   return <group>
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[700, -0.12, -700]} receiveShadow>
-      <planeGeometry args={[8400, 8400]} /><meshStandardMaterial map={assets.ground} color={ground} roughness={1} />
+      <planeGeometry args={[8400, 8400]} /><meshStandardMaterial ref={groundRef} map={assets.ground} roughness={1} />
     </mesh>
     <mesh geometry={assets.banks} position={[0, -0.04, 0]}><meshStandardMaterial color="#8d836f" side={THREE.DoubleSide} /></mesh>
     <mesh geometry={assets.river} position={[0, 0.02, 0]} material={water} />
     <mesh geometry={assets.lake} position={[0, 0.04, 0]} material={water} />
-    {assets.roads.map((geometry, i) => <mesh key={i} geometry={geometry} receiveShadow>
-      <meshStandardMaterial map={assets.asphalt} roughness={0.95} side={THREE.DoubleSide} />
-    </mesh>)}
+    {assets.roads.map((geometry, i) => <mesh key={i} geometry={geometry} material={roadMaterial} receiveShadow />)}
     {BRIDGES.map((b) => <Bridge key={b.name} at={b.at} angle={b.angle} wood={assets.wood} />)}
     {HILLS.map((hill, i) => <Hill key={i} {...hill} color={ground} />)}
     <Mountains season={season} />

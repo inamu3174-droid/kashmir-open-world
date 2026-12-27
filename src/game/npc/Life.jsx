@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt } from "../map/srinagar";
 import { Car } from "../vehicles/Vehicles.jsx";
-import { TRAFFIC, WALKERS, along } from "./routes";
+import { life } from "./crowd";
 
 const CLOTHES = ["#6b6f73", "#4a3b32", "#2f4a45", "#7c2f34", "#c9bfa8", "#33415c"];
 
@@ -12,14 +12,14 @@ function People({ count }) {
   const body = useRef(), head = useRef(), legs = useRef();
   useLayoutEffect(() => {
     const color = new THREE.Color();
-    WALKERS.slice(0, count).forEach((w, i) => body.current.setColorAt(i, color.set(CLOTHES[Math.floor(w.tone * CLOTHES.length)])));
+    life.walkers.slice(0, count).forEach((w, i) => body.current.setColorAt(i, color.set(CLOTHES[Math.floor(w.tone * CLOTHES.length)])));
     body.current.instanceColor.needsUpdate = true;
   }, [count]);
   const dummy = useRef(new THREE.Object3D());
   useFrame(({ clock }) => {
     const o = dummy.current, time = clock.elapsedTime;
-    WALKERS.slice(0, count).forEach((w, i) => {
-      const p = along(w.route, w.start + time * w.speed, w.offset), y = heightAt(p.x, p.z);
+    life.walkers.slice(0, count).forEach((w, i) => {
+      const p = w, y = heightAt(p.x, p.z);
       o.rotation.set(0, p.heading, 0); o.scale.set(1, 1, 1);
       o.position.set(p.x, y + 1.15, p.z); o.updateMatrix(); body.current.setMatrixAt(i, o.matrix);
       o.position.y = y + 1.88; o.updateMatrix(); head.current.setMatrixAt(i, o.matrix);
@@ -48,14 +48,13 @@ function People({ count }) {
 
 function Traffic({ count, night }) {
   const refs = useRef([]);
-  useFrame(({ clock }) => TRAFFIC.slice(0, count).forEach((car, i) => {
+  useFrame(() => life.cars.slice(0, count).forEach((car, i) => {
     const group = refs.current[i];
     if (!group) return;
-    const p = along(car.route, car.start + clock.elapsedTime * car.speed, car.offset);
-    group.position.set(p.x, heightAt(p.x, p.z), p.z);
-    group.rotation.y = p.heading;
+    group.position.set(car.x, heightAt(car.x, car.z), car.z);
+    group.rotation.y = car.heading;
   }));
-  return TRAFFIC.slice(0, count).map((car, i) => <group key={i} ref={(node) => { refs.current[i] = node; }}>
+  return life.cars.slice(0, count).map((car, i) => <group key={i} ref={(node) => { refs.current[i] = node; }}>
     <Car color={CLOTHES[Math.floor(car.tone * CLOTHES.length)]} lights={night} />
   </group>);
 }
@@ -79,9 +78,11 @@ function Birds() {
 
 export default function Life({ quality, night }) {
   const level = quality === "Low" ? 0.3 : quality === "Medium" ? 0.6 : 1;
+  life.shownWalkers = Math.round(life.walkers.length * level);
+  life.shownCars = Math.round(life.cars.length * level);
   return <>
-    <People count={Math.round(WALKERS.length * level)} />
-    <Traffic count={Math.round(TRAFFIC.length * level)} night={night} />
+    <People count={Math.round(life.walkers.length * level)} />
+    <Traffic count={Math.round(life.cars.length * level)} night={night} />
     {!night && <Birds />}
   </>;
 }

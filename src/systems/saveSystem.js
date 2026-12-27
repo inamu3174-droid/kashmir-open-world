@@ -1,5 +1,5 @@
 const KEY = "kashmir-open-world:v1";
-export const SAVED_FIELDS = ["season", "weather", "quality", "minutes", "volume", "sensitivity", "discovered", "position"];
+export const SAVED_FIELDS = ["season", "weather", "quality", "minutes", "volume", "music", "sensitivity", "discovered", "position", "region", "money", "inventory", "mission", "openDoors"];
 
 export function loadSave() {
   try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; }

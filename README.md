@@ -10,3 +10,9 @@ All models and textures are generated in code.
 Run with `npm install && npm run dev`. WASD to move, Shift to run, M or click the minimap for fast travel, E to interact (drive a car, board a shikara, read about a place).
 
 Map data lives in `src/game/map/srinagar.js`.
+
+## Gameplay
+
+- Regions: Srinagar, Gulmarg, Pahalgam, Sonamarg (tourist bus stand, or Explore on the main menu). Only the current region is built; Srinagar streams map squares around the player.
+- Transport: cars, shikaras, city buses, and the Gulmarg gondola and chairlift.
+- Six short missions, shops with opening doors, and auto-save.

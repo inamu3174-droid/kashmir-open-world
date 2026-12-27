@@ -1,5 +1,26 @@
 // Every sound is synthesised in the browser, so there are no audio files to license.
-let ctx, master, layers;
+let ctx, master, layers, musicGain, nextNote = 0, degree = 3;
+// A slow, plucked melody over a soft drone, written for this game.
+const SCALE = [220, 233.1, 277.2, 293.7, 329.6, 349.2, 415.3, 440, 466.2, 554.4];
+
+function pluck(frequency, when, length, volume) {
+  const osc = ctx.createOscillator(), gain = ctx.createGain();
+  osc.type = "triangle"; osc.frequency.value = frequency;
+  gain.gain.setValueAtTime(0.0001, when);
+  gain.gain.exponentialRampToValueAtTime(volume, when + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + length);
+  osc.connect(gain).connect(musicGain);
+  osc.start(when); osc.stop(when + length);
+}
+
+function playMusic() {
+  if (ctx.currentTime < nextNote) return;
+  degree = Math.max(0, Math.min(SCALE.length - 1, degree + Math.floor(Math.random() * 5) - 2));
+  const when = ctx.currentTime + 0.05;
+  pluck(SCALE[degree], when, 1.6, 0.12);
+  if (Math.random() < 0.18) pluck(110, when, 4, 0.1);
+  nextNote = when + [0.35, 0.7, 0.7, 1.4][Math.floor(Math.random() * 4)];
+}
 
 function noise(type, frequency) {
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), data = buffer.getChannelData(0);
@@ -22,6 +43,8 @@ export function startAudio() {
   document.addEventListener("visibilitychange", () => (document.hidden ? ctx.suspend() : ctx.resume()));
   master = ctx.createGain();
   master.connect(ctx.destination);
+  musicGain = ctx.createGain();
+  musicGain.connect(master);
   const engine = ctx.createOscillator(), engineFilter = ctx.createBiquadFilter(), engineGain = ctx.createGain();
   engine.type = "sawtooth"; engineFilter.type = "lowpass"; engineFilter.frequency.value = 220; engineGain.gain.value = 0;
   engine.connect(engineFilter).connect(engineGain).connect(master);
@@ -44,10 +67,12 @@ function tone(from, to, length, volume) {
 
 export const footstep = () => ctx && tone(140, 50, 0.07, 0.12);
 
-export function updateAudio({ volume, paused, weather, night, nearWater, speed, driving }) {
+export function updateAudio({ volume, music, paused, weather, night, nearWater, speed, driving }) {
   if (!ctx) return;
   const ease = (param, value) => param.setTargetAtTime(value, ctx.currentTime, 0.4);
   ease(master.gain, paused ? 0 : volume);
+  ease(musicGain.gain, music);
+  if (music > 0 && !paused) playMusic();
   ease(layers.wind, weather === "Snow" ? 0.3 : weather === "Clear" ? 0.06 : 0.14);
   ease(layers.rain, weather === "Rain" ? 0.16 : 0);
   ease(layers.water, nearWater ? 0.12 : 0);

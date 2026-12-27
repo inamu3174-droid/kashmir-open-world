@@ -1,4 +1,6 @@
-import React, { useLayoutEffect, useMemo, useRef } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useFrame } from "@react-three/fiber";
+import { playerState } from "../player/state";
 import * as THREE from "three";
 import { HOUSES, TREES } from "./srinagar";
 import { facadeTexture, roofTexture, windowGlowTexture } from "./textures";
@@ -18,7 +20,7 @@ function chunks(items) {
   return [...map.entries()];
 }
 
-function Instances({ items, geometry, material, place, shadows = true }) {
+export function Instances({ items, geometry, material, place, shadows = true }) {
   const ref = useRef();
   useLayoutEffect(() => {
     const dummy = new THREE.Object3D(), color = new THREE.Color();
@@ -37,7 +39,7 @@ function Instances({ items, geometry, material, place, shadows = true }) {
 }
 
 // Steep hipped roof with a short ridge: unit width, height and depth.
-function hipRoof() {
+export function hipRoof() {
   const a = [-0.5, 0, -0.5], b = [0.5, 0, -0.5], c = [0.5, 0, 0.5], d = [-0.5, 0, 0.5];
   const e = [-0.22, 1, 0], f = [0.22, 1, 0];
   const faces = [[d, c, f], [d, f, e], [b, a, e], [b, e, f], [c, b, f], [a, d, e]];
@@ -101,13 +103,23 @@ export default function City({ season, quality, night }) {
     return palette[i % 3];
   }, [season]);
 
+  // Only the map squares around the player are loaded; the rest are freed.
+  const [cell, setCell] = useState("0,0");
+  useFrame(() => {
+    const next = `${Math.floor(playerState.x / CHUNK)},${Math.floor(playerState.z / CHUNK)}`;
+    if (next !== cell) setCell(next);
+  });
+  const reach = quality === "Low" ? 1 : quality === "Medium" ? 2 : 3;
+  const [cx, cz] = cell.split(",").map(Number);
+  const near = ([key]) => { const [x, z] = key.split(",").map(Number); return Math.abs(x - cx) <= reach && Math.abs(z - cz) <= reach; };
+
   return <group>
-    {houseChunks.map(([key, items]) => <group key={`${quality}-${key}`}>
+    {houseChunks.filter(near).map(([key, items]) => <group key={`${quality}-${key}`}>
       <Instances items={items} geometry={assets.box} material={assets.wall} place={placeWall} />
       <Instances items={items} geometry={assets.roof} material={assets.tin} place={roofPlace} />
       <Instances items={items} geometry={assets.box} material={assets.brick} place={placeChimney} shadows={false} />
     </group>)}
-    {treeChunks.map(([key, items]) => <group key={`${quality}-${key}`}>
+    {treeChunks.filter(near).map(([key, items]) => <group key={`${quality}-${key}`}>
       <Instances items={items} geometry={assets.trunk} material={assets.bark} place={placeTrunk} />
       <Instances items={items} geometry={assets.crown} material={assets.leaf} place={placeCrown} />
     </group>)}

@@ -151,8 +151,33 @@ function clear(x, z, radius) {
   if (distanceToLine(x, z, RIVER.points) < RIVER.width / 2 + radius + 3) return false;
   if (ROADS.some((r) => distanceToLine(x, z, r.points) < r.width / 2 + radius + 1.5)) return false;
   if (BRIDGES.some((b) => Math.hypot(x - b.at[0], z - b.at[1]) < RIVER.width / 2 + radius + 16)) return false;
+  if (SHOP_SITES.some((s) => Math.hypot(x - s.at[0], z - s.at[1]) < 14 + radius)) return false;
   return !LANDMARKS.some((l) => Math.hypot(x - l.at[0], z - l.at[1]) < 42 + radius);
 }
+
+function findSite(lat, lon) {
+  const [sx, sz] = toWorld(lat, lon);
+  for (let radius = 0; radius < 160; radius += 2) {
+    for (let step = 0; step < 24; step++) {
+      const a = (step / 24) * Math.PI * 2;
+      const x = sx + Math.sin(a) * radius, z = sz + Math.cos(a) * radius;
+      // The plot and the doorstep in front of it must be dry and off the road.
+      const fits = [-7, 0, 7].every((dx) => [-6, 0, 6, 10].every((dz) => {
+        const px = x + dx, pz = z + dz;
+        return !inLake(px, pz) && heightAt(px, pz) < 0.3 && distanceToLine(px, pz, RIVER.points) > RIVER.width / 2 + 2 &&
+          ROADS.every((r) => distanceToLine(px, pz, r.points) > r.width / 2 + 0.5) &&
+          LANDMARKS.every((l) => Math.hypot(px - l.at[0], pz - l.at[1]) > 24);
+      }));
+      if (fits) return [x, z];
+    }
+  }
+  return [sx, sz];
+}
+export const SHOP_SITES = [
+  { id: "chai", name: "Lal Chowk Tea Stall", keeper: "Rafiq", at: findSite(34.0719, 74.8108) },
+  { id: "pashmina", name: "Polo View Shawl House", keeper: "Haleema", at: findSite(34.0732, 74.8150) },
+  { id: "dryfruit", name: "Zaina Kadal Dry Fruits", keeper: "Gul Mohammad", at: findSite(34.0904, 74.8044) }
+];
 
 function buildHouses() {
   const rand = random(1947), houses = [], taken = new Map();
