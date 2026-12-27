@@ -1,4 +1,5 @@
-import React, { useRef } from "react";
+import React, { useMemo, useRef } from "react";
+import { carPaint } from "../../gfx/materials/materials";
 import { useFrame } from "@react-three/fiber";
 import { heightAt } from "../map/srinagar";
 import { FLEET } from "./fleet";
@@ -13,9 +14,10 @@ function Shell({ size, position, rounded, children }) {
 }
 
 export function Car({ color = "#b8362f", lights = false }) {
-  const rounded = useLevel((s) => s.level >= 1);
+  const rounded = useLevel((s) => s.level >= 1), pbr = useLevel((s) => s.level >= 2);
+  const paint = useMemo(() => (pbr ? carPaint(color, 0.75) : null), [pbr, color]);
   return <group>
-    <Shell size={[2, 0.75, 4.2]} position={[0, 0.75, 0]} rounded={rounded}><meshStandardMaterial color={color} roughness={0.35} metalness={0.4} /></Shell>
+    <Shell size={[2, 0.75, 4.2]} position={[0, 0.75, 0]} rounded={rounded}>{paint ? <primitive key="pbr" object={paint} attach="material" /> : <meshStandardMaterial key="flat" color={color} roughness={0.35} metalness={0.4} />}</Shell>
     <Shell size={[1.85, 0.65, 2.2]} position={[0, 1.4, -0.3]} rounded={rounded}><meshStandardMaterial color="#24343a" roughness={0.15} metalness={0.5} /></Shell>
     <mesh position={[0, 1.76, -0.3]}><boxGeometry args={[1.9, 0.1, 2.1]} /><meshStandardMaterial color={color} roughness={0.35} /></mesh>
     {[[-1, 1.35], [1, 1.35], [-1, -1.35], [1, -1.35]].map(([x, z], i) => <mesh key={i} position={[x, 0.45, z]} rotation={[0, 0, Math.PI / 2]}>

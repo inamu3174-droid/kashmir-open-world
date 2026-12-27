@@ -4,6 +4,8 @@ import * as THREE from "three";
 import { BRIDGES, HILLS, LAKE, RIVER, ROADS, random, heightAt, toWorld } from "./srinagar";
 import { asphaltTexture, groundTexture, woodTexture } from "./textures";
 import { useGroundWeather } from "../world/useGroundWeather";
+import { useLevel } from "../../gfx/level";
+import { level2 } from "../../gfx/materials/materials";
 
 // Flat strip following a polyline, with texture length measured along the path.
 export function ribbon(points, width, y) {
@@ -150,16 +152,20 @@ export default function Terrain({ season }) {
   const groundRef = useRef();
   const ground = { Spring: "#7d9455", Summer: "#6f8650", Autumn: "#94794c", Winter: "#e3e8ea" }[season];
 
-  useGroundWeather(groundRef, ground, roadMaterial);
+  const pbr = useLevel((s) => s.level >= 2);
+  const road = pbr ? level2().road : roadMaterial;
+  const activeGround = useRef();
+  useFrame(() => { activeGround.current = pbr ? level2().ground : groundRef.current; });
+  useGroundWeather(activeGround, ground, road);
 
   return <group>
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[700, -0.12, -700]} receiveShadow>
-      <planeGeometry args={[8400, 8400]} /><meshStandardMaterial ref={groundRef} map={assets.ground} roughness={1} />
+      <planeGeometry args={[8400, 8400]} />{pbr ? <primitive key="pbr" object={level2().ground} attach="material" /> : <meshStandardMaterial key="flat" ref={groundRef} map={assets.ground} roughness={1} />}
     </mesh>
-    <mesh geometry={assets.banks} position={[0, -0.04, 0]}><meshStandardMaterial color="#8d836f" side={THREE.DoubleSide} /></mesh>
+    <mesh geometry={assets.banks} position={[0, -0.04, 0]}>{pbr ? <primitive key="pbr" object={level2().bank} attach="material" /> : <meshStandardMaterial key="flat" color="#8d836f" side={THREE.DoubleSide} />}</mesh>
     <mesh geometry={assets.river} position={[0, 0.02, 0]} material={water} />
     <mesh geometry={assets.lake} position={[0, 0.04, 0]} material={water} />
-    {assets.roads.map((geometry, i) => <mesh key={i} geometry={geometry} material={roadMaterial} receiveShadow />)}
+    {assets.roads.map((geometry, i) => <mesh key={i} geometry={geometry} material={road} receiveShadow />)}
     {BRIDGES.map((b) => <Bridge key={b.name} at={b.at} angle={b.angle} wood={assets.wood} />)}
     {HILLS.map((hill, i) => <Hill key={i} {...hill} color={ground} />)}
     <Mountains season={season} />

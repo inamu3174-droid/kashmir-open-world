@@ -19,7 +19,7 @@ Map data lives in `src/game/map/srinagar.js`.
 
 ## Graphics levels and screenshots
 
-Keys 0-9 switch the graphics level (or add `?level=3` to the address). Level 0 is the original rendering. Level 1 adds instanced street and house detail; levels 2-9 currently look the same as level 1.
+Keys 0-9 switch the graphics level (or add `?level=3` to the address). Level 0 is the original rendering. Level 1 adds instanced street and house detail. Level 2 adds PBR textures to walls, roofs, roads, ground, river banks and cars. Levels 3-9 currently look the same as level 2.
 
 ```
 npm install

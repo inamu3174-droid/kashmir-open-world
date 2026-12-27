@@ -1,6 +1,8 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { playerState } from "../player/state";
+import { useLevel } from "../../gfx/level";
+import { level2 } from "../../gfx/materials/materials";
 import * as THREE from "three";
 import { HOUSES, TREES } from "./srinagar";
 import { facadeTexture, roofTexture, windowGlowTexture } from "./textures";
@@ -34,7 +36,8 @@ export function Instances({ items, geometry, material, place, shadows = true }) 
     ref.current.instanceMatrix.needsUpdate = true;
     if (ref.current.instanceColor) ref.current.instanceColor.needsUpdate = true;
     ref.current.computeBoundingSphere();
-  }, [items, place]);
+    // A new material or geometry makes a new mesh, which needs filling again.
+  }, [items, place, geometry, material]);
   return <instancedMesh ref={ref} args={[geometry, material, items.length]} castShadow={shadows} receiveShadow />;
 }
 
@@ -113,10 +116,14 @@ export default function City({ season, quality, night }) {
   const [cx, cz] = cell.split(",").map(Number);
   const near = ([key]) => { const [x, z] = key.split(",").map(Number); return Math.abs(x - cx) <= reach && Math.abs(z - cz) <= reach; };
 
+  const pbr = useLevel((s) => s.level >= 2);
+  const wall = pbr ? level2().wall : assets.wall, tin = pbr ? level2().roof : assets.tin;
+  if (pbr) { wall.emissive.set("#ffb765"); wall.emissiveMap = assets.wall.emissiveMap; wall.emissiveIntensity = assets.wall.emissiveIntensity; }
+
   return <group>
     {houseChunks.filter(near).map(([key, items]) => <group key={`${quality}-${key}`}>
-      <Instances items={items} geometry={assets.box} material={assets.wall} place={placeWall} />
-      <Instances items={items} geometry={assets.roof} material={assets.tin} place={roofPlace} />
+      <Instances items={items} geometry={assets.box} material={wall} place={placeWall} />
+      <Instances items={items} geometry={assets.roof} material={tin} place={roofPlace} />
       <Instances items={items} geometry={assets.box} material={assets.brick} place={placeChimney} shadows={false} />
     </group>)}
     {treeChunks.filter(near).map(([key, items]) => <group key={`${quality}-${key}`}>
