@@ -4,6 +4,9 @@ import { KeyboardControls, Loader } from "@react-three/drei";
 import World from "./world/World.jsx";
 import Player from "./player/Player.jsx";
 import { useGameStore } from "../store/gameStore";
+import Pipeline from "../gfx/Pipeline.jsx";
+import { CaptureDriver } from "../gfx/capture";
+import { CAPTURE } from "../gfx/level";
 
 const map = [
   { name: "forward", keys: ["KeyW", "ArrowUp"] },
@@ -19,10 +22,13 @@ export default function GameScene(props) {
   const liftRef = useRef(null);
   return <KeyboardControls map={map}>
     <Canvas shadows={quality !== "Low"} dpr={quality === "Low" ? 0.8 : quality === "Medium" ? 1 : [1, 1.5]}
-      camera={{ position: [0, 5, 22], fov: 62, near: 0.5, far: 9000 }}>
+      camera={{ position: [0, 5, 22], fov: 62, near: 0.5, far: 9000 }}
+      frameloop={CAPTURE ? "never" : "always"} gl={{ preserveDrawingBuffer: CAPTURE }}>
       <Suspense fallback={null}>
         <World region={region} season={season} night={night} quality={quality} liftRef={liftRef} />
         <Player {...props} liftRef={liftRef} />
+        <Pipeline />
+        <CaptureDriver />
       </Suspense>
     </Canvas>
     <Loader />

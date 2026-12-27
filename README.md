@@ -16,3 +16,13 @@ Map data lives in `src/game/map/srinagar.js`.
 - Regions: Srinagar, Gulmarg, Pahalgam, Sonamarg (tourist bus stand, or Explore on the main menu). Only the current region is built; Srinagar streams map squares around the player.
 - Transport: cars, shikaras, city buses, and the Gulmarg gondola and chairlift.
 - Six short missions, shops with opening doors, and auto-save.
+
+## Graphics levels and screenshots
+
+Keys 0-9 switch the graphics level (or add `?level=3` to the address). Level 0 is the original rendering. Levels 1-9 currently only use the HDR path; the effects are still to be added.
+
+```
+npm install
+npx playwright install chromium
+npm run shot -- --level 0 --t 5 --out shots/level0.png
+```

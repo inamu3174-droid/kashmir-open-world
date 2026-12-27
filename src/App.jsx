@@ -10,6 +10,7 @@ import { AboutPanel, ExplorePanel, GamePanels, MissionCard, SettingsList, Settin
 import { loadSave, writeSave } from "./systems/saveSystem";
 import { startAudio } from "./game/audio/sound";
 import { resetFleet } from "./game/vehicles/fleet";
+import { CAPTURE, setLevel } from "./gfx/level";
 
 function Joystick({ onMove, look = false }) {
   const [knob, setKnob] = useState({ x: 0, y: 0 });
@@ -84,7 +85,7 @@ export default function App() {
     const save = () => { if (useGameStore.getState().started) writeSave(useGameStore.getState()); };
     const tick = window.setInterval(() => {
       const state = useGameStore.getState();
-      if (!state.started || state.paused || state.panel) return;
+      if (CAPTURE || !state.started || state.paused || state.panel) return;
       state.set({ minutes: (state.minutes + 1) % 1440 });
     }, 1000);
     const saver = window.setInterval(save, 4000);
@@ -109,6 +110,11 @@ export default function App() {
         jumpPulse.current = true;
       }
       if (event.code === "KeyE" && !event.repeat) interactPulse.current = true;
+      // Keys 0 to 9 switch the graphics level.
+      if (/^[0-9]$/.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey && !/INPUT|SELECT|TEXTAREA/.test(event.target.tagName)) {
+        setLevel(Number(event.key));
+        useGameStore.getState().set({ message: { title: `Graphics level ${event.key}`, text: "Press 0 to 9 to switch", at: Date.now() } });
+      }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
