@@ -26,7 +26,7 @@ try {
   await page.evaluate((options) => window.__shot(options), { t: Number(a.t ?? 5), level, state });
   await mkdir(dirname(out), { recursive: true });
   await page.screenshot({ path: out, timeout: 120000 });
-  console.log(`saved ${out}`);
+  console.log(`saved ${out}`, await page.evaluate(() => window.__stats));
   if (errors.length) console.log("Browser errors:\n" + errors.join("\n"));
 } finally {
   await browser.close();

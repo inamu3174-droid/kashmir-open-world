@@ -2,11 +2,21 @@ import React, { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { heightAt } from "../map/srinagar";
 import { FLEET } from "./fleet";
+import { RoundedBox } from "@react-three/drei";
+import { useLevel } from "../../gfx/level";
+
+// From level 1 the car body and cabin get rounded edges.
+function Shell({ size, position, rounded, children }) {
+  return rounded
+    ? <RoundedBox args={size} radius={0.18} smoothness={3} position={position} castShadow>{children}</RoundedBox>
+    : <mesh position={position} castShadow><boxGeometry args={size} />{children}</mesh>;
+}
 
 export function Car({ color = "#b8362f", lights = false }) {
+  const rounded = useLevel((s) => s.level >= 1);
   return <group>
-    <mesh position={[0, 0.75, 0]} castShadow><boxGeometry args={[2, 0.75, 4.2]} /><meshStandardMaterial color={color} roughness={0.35} metalness={0.4} /></mesh>
-    <mesh position={[0, 1.4, -0.3]} castShadow><boxGeometry args={[1.85, 0.65, 2.2]} /><meshStandardMaterial color="#24343a" roughness={0.15} metalness={0.5} /></mesh>
+    <Shell size={[2, 0.75, 4.2]} position={[0, 0.75, 0]} rounded={rounded}><meshStandardMaterial color={color} roughness={0.35} metalness={0.4} /></Shell>
+    <Shell size={[1.85, 0.65, 2.2]} position={[0, 1.4, -0.3]} rounded={rounded}><meshStandardMaterial color="#24343a" roughness={0.15} metalness={0.5} /></Shell>
     <mesh position={[0, 1.76, -0.3]}><boxGeometry args={[1.9, 0.1, 2.1]} /><meshStandardMaterial color={color} roughness={0.35} /></mesh>
     {[[-1, 1.35], [1, 1.35], [-1, -1.35], [1, -1.35]].map(([x, z], i) => <mesh key={i} position={[x, 0.45, z]} rotation={[0, 0, Math.PI / 2]}>
       <cylinderGeometry args={[0.45, 0.45, 0.3, 14]} /><meshStandardMaterial color="#17181a" />

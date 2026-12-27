@@ -36,11 +36,17 @@ export default function Pipeline() {
   // Priority 1 runs after every other frame callback and replaces the automatic render.
   useFrame(({ gl, scene, camera }) => {
     if (!capture.draw) return;
-    if (useLevel.getState().level === 0) { gl.render(scene, camera); return; }
-    gl.setRenderTarget(output.target);
-    gl.render(scene, camera);
-    gl.setRenderTarget(null);
-    gl.render(output.scene, output.camera);
+    // Count every pass of the frame, so the numbers are complete.
+    gl.info.autoReset = false;
+    gl.info.reset();
+    if (useLevel.getState().level === 0) gl.render(scene, camera);
+    else {
+      gl.setRenderTarget(output.target);
+      gl.render(scene, camera);
+      gl.setRenderTarget(null);
+      gl.render(output.scene, output.camera);
+    }
+    window.__stats = { drawCalls: gl.info.render.calls, triangles: gl.info.render.triangles };
   }, 1);
 
   return null;
