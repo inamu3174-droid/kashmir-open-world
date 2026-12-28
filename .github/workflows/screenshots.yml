@@ -36,7 +36,7 @@ jobs:
           }
           for level in 0 1 2; do
             shoot level$level --level $level
-            shoot street$level --level $level --x -30 --z -30
+            shoot street$level --level $level --x=-30 --z=-30
           done
       - uses: actions/upload-artifact@v4
         if: always()
