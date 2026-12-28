@@ -102,10 +102,10 @@ export function carPaint(color, height) {
         float gap = 0.0;
         if (abs(vCarN.x) > 0.7) gap = max(step(abs(vCar.z + 0.95), 0.012), max(step(abs(vCar.z - 0.15), 0.012), step(abs(vCar.z - 1.2), 0.012)));
         if (vCarN.y > 0.7) gap = step(abs(vCar.z - 1.05), 0.012);
-        float edge = smoothstep(0.08, 0.0, uHalf - abs(vCar.y));
-        float scratch = edge * step(0.72, kNoise(vec2(vCar.z * 40.0, vCar.y * 300.0 + vCar.x * 90.0)));
+        float edge = step(0.2, abs(vCarN.y)) * step(abs(vCarN.y), 0.9);
+        float scratch = edge * step(0.84, kNoise(vec2(vCar.z * 40.0, vCar.y * 300.0 + vCar.x * 90.0)));
         float dirt = (1.0 - smoothstep(-uHalf, -uHalf * 0.2, vCar.y)) * (0.5 + 0.5 * kNoise(vCar.zy * 9.0 + vCar.x));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45), scratch);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3), scratch * 0.6);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.09, 0.065, 0.045), dirt * 0.85);
         diffuseColor.rgb *= 1.0 - gap * 0.85;
         roughnessFactor = mix(roughnessFactor, 0.9, dirt);`);

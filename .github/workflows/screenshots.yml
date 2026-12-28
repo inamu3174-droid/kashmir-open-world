@@ -27,11 +27,16 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Take screenshots
         run: |
-          for level in 0 1 2; do
-            args="--level $level --t 3 --width 1280 --height 720 --out shots/level$level.png"
+          shoot() {
+            name=$1; shift
+            args="--t 3 --width 1280 --height 720 --out shots/$name.png $*"
             # A second try covers the dev server reloading on its first run.
-            npm run shot -- $args > shots/level$level.txt 2>&1 || npm run shot -- $args >> shots/level$level.txt 2>&1 || true
-            cat shots/level$level.txt
+            npm run shot -- $args > shots/$name.txt 2>&1 || npm run shot -- $args >> shots/$name.txt 2>&1 || true
+            cat shots/$name.txt
+          }
+          for level in 0 1 2; do
+            shoot level$level --level $level
+            shoot street$level --level $level --x -30 --z -30
           done
       - uses: actions/upload-artifact@v4
         if: always()

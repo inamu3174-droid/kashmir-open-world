@@ -27,16 +27,16 @@ export const RECIPES = {
       const row = Math.floor(v * 24), x = u * 8 + (row % 2) * 0.5, col = Math.floor(x) % 8;
       const edge = Math.min(Math.min(x % 1, 1 - (x % 1)) * 0.22, Math.min((v * 24) % 1, 1 - ((v * 24) % 1)) * 0.075);
       const face = smooth(0.004, 0.009, edge + (n(u, v, 64) - 0.5) * 0.004), tone = tones[row * 8 + col], grain = n(u, v, 128);
-      const brick = [0.22, 0.085, 0.05].map((c) => c * (0.7 + tone * 0.6) * (0.85 + grain * 0.3));
+      const brick = [0.31, 0.13, 0.075].map((c) => c * (0.7 + tone * 0.6) * (0.85 + grain * 0.3));
       return { h: face * (0.008 + grain * 0.0015 + n(u, v, 16) * 0.0015), c: [0.3, 0.27, 0.23].map((m, i) => mix(m * (0.85 + grain * 0.3), brick[i], face)), r: mix(0.95, 0.82 + tone * 0.08, face) };
     };
   } },
   concrete: { metres: [2, 2], make: (n) => (u, v) => {
     const big = n(u, v, 4), fine = n(u, v, 128), mid = n(u, v, 24);
-    const crack = 1 - smooth(0.004, 0.014, Math.abs(n(u, v, 6) * 0.7 + n(u, v, 19) * 0.3 - 0.5));
+    const crack = 1 - smooth(0.001, 0.006, Math.abs(n(u, v, 6) * 0.7 + n(u, v, 19) * 0.3 - 0.5));
     const pit = smooth(0.78, 0.86, n(u, v, 90));
-    const c = 0.3 * (0.82 + big * 0.3 + (fine - 0.5) * 0.2) * (1 - crack * 0.45) * (1 - pit * 0.25);
-    return { h: mid * 0.002 + fine * 0.001 - crack * 0.004 - pit * 0.002, c: [c * 1.03, c, c * 0.95], r: 0.85 + fine * 0.1 };
+    const c = 0.3 * (0.82 + big * 0.3 + (fine - 0.5) * 0.2) * (1 - crack * 0.2) * (1 - pit * 0.25);
+    return { h: mid * 0.002 + fine * 0.001 - crack * 0.0015 - pit * 0.002, c: [c * 1.03, c, c * 0.95], r: 0.85 + fine * 0.1 };
   } },
   asphalt: { metres: [2, 2], make: (n) => (u, v) => {
     const stone = n(u, v, 160), mid = n(u, v, 40), big = n(u, v, 5);
