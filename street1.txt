@@ -1,0 +1,5 @@
+
+> kashmir-open-world@0.1.0 shot
+> node scripts/shot.mjs --t 3 --width 1280 --height 720 --out shots/street1.png --level 1 --x=-30 --z=-30
+
+saved shots/street1.png { drawCalls: 933, triangles: 629236 }

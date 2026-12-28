@@ -1,0 +1,5 @@
+
+> kashmir-open-world@0.1.0 shot
+> node scripts/shot.mjs --t 3 --width 1280 --height 720 --out shots/level2.png --level 2
+
+saved shots/level2.png { drawCalls: 1006, triangles: 631156 }
