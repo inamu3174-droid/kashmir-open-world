@@ -16,19 +16,24 @@ if (a.x !== undefined || a.z !== undefined) state.position = [Number(a.x ?? 0), 
 const server = await createServer({ server: { port: 5199 }, logLevel: "warn" });
 await server.listen();
 const browser = await chromium.launch({ args: ["--use-angle=default", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
+const errors = [];
+let page;
 try {
-  const page = await browser.newPage({ viewport: { width: Number(a.width ?? 1600), height: Number(a.height ?? 900) }, deviceScaleFactor: 1 });
-  const errors = [];
+  page = await browser.newPage({ viewport: { width: Number(a.width ?? 1600), height: Number(a.height ?? 900) }, deviceScaleFactor: 1 });
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto(`${server.resolvedUrls.local[0]}?capture&level=${level}`);
-  await page.waitForFunction(() => window.__shot, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__shot, null, { timeout: 180000 });
   await page.evaluate((options) => window.__shot(options), { t: Number(a.t ?? 5), level, state });
   await mkdir(dirname(out), { recursive: true });
-  await page.screenshot({ path: out, timeout: 120000 });
+  await page.screenshot({ path: out, timeout: 180000 });
   console.log(`saved ${out}`, await page.evaluate(() => window.__stats));
-  if (errors.length) console.log("Browser errors:\n" + errors.join("\n"));
+} catch (error) {
+  process.exitCode = 1;
+  console.log(`failed: ${error.message}`);
+  await page?.screenshot({ path: out, timeout: 60000 }).catch(() => {});
 } finally {
+  if (errors.length) console.log("Browser errors:\n" + errors.slice(0, 30).join("\n"));
   await browser.close();
   await server.close();
 }

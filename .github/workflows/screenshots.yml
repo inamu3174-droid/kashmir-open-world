@@ -1,0 +1,51 @@
+# Installs the game, screenshots levels 0-2 and publishes them to the screenshot-results branch.
+name: Screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: [realistic-srinagar-map]
+permissions:
+  contents: write
+concurrency:
+  group: screenshots
+  cancel-in-progress: true
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install and build
+        run: |
+          mkdir -p shots
+          set -o pipefail
+          npm install 2>&1 | tee shots/install.txt
+          npm run build 2>&1 | tee shots/build.txt
+          npx playwright install --with-deps chromium
+      - name: Take screenshots
+        run: |
+          for level in 0 1 2; do
+            args="--level $level --t 3 --width 1280 --height 720 --out shots/level$level.png"
+            # A second try covers the dev server reloading on its first run.
+            npm run shot -- $args > shots/level$level.txt 2>&1 || npm run shot -- $args >> shots/level$level.txt 2>&1 || true
+            cat shots/level$level.txt
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots
+      - name: Publish results to their own branch
+        if: always()
+        run: |
+          cd shots
+          echo "from commit $GITHUB_SHA" > commit.txt
+          git init -q -b screenshot-results
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add .
+          git commit -qm "Screenshots of $GITHUB_SHA"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" screenshot-results
