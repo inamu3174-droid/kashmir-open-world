@@ -38,7 +38,8 @@ export function Instances({ items, geometry, material, place, shadows = true }) 
     ref.current.computeBoundingSphere();
     // A new material or geometry makes a new mesh, which needs filling again.
   }, [items, place, geometry, material]);
-  return <instancedMesh ref={ref} args={[geometry, material, items.length]} castShadow={shadows} receiveShadow />;
+  // The key forces a fresh mesh when the material changes, so it is always refilled.
+  return <instancedMesh key={`${geometry.uuid}-${material.uuid}-${items.length}`} ref={ref} args={[geometry, material, items.length]} castShadow={shadows} receiveShadow />;
 }
 
 // Steep hipped roof with a short ridge: unit width, height and depth.
