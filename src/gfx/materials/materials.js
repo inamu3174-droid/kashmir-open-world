@@ -61,7 +61,14 @@ function surface(name, kind, extra = {}) {
           float kx = vFace.x * 512.0, ky = (1.0 - vFace.y) * 512.0;
           bool inX = (kx > 40.0 && kx < 142.0) || (kx > 205.0 && kx < 307.0) || (kx > 370.0 && kx < 472.0);
           bool inY = (ky > 55.0 && ky < 195.0) || (ky > 305.0 && ky < 445.0);
-          if (inX && inY && abs(vUp) < 0.5) { kGlass = 1.0; diffuseColor.rgb = vec3(0.018, 0.028, 0.035); }
+          if (inX && inY && abs(vUp) < 0.5) {
+            // Position inside this window, 0 to 1, for the frame and carved wooden bars.
+            float wx = (kx - (kx < 180.0 ? 40.0 : kx < 340.0 ? 205.0 : 370.0)) / 102.0;
+            float wy = (ky - (ky < 250.0 ? 55.0 : 305.0)) / 140.0;
+            bool bar = wx < 0.07 || wx > 0.93 || wy < 0.05 || wy > 0.95 || abs(fract(wx * 3.0) - 0.5) > 0.45 || abs(fract(wy * 4.0) - 0.5) > 0.46;
+            if (bar) diffuseColor.rgb = vec3(0.3, 0.17, 0.08);
+            else { kGlass = 1.0; diffuseColor.rgb = mix(vec3(0.05, 0.07, 0.09), vec3(0.2, 0.27, 0.34), (1.0 - wy) * 0.7 + 0.3 * kNoise(vKWorld.xz * 0.6 + vKWorld.y)); }
+          }
           diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(0.0, 1.1, vBase + 0.4 * kNoise(vKWorld.xz * 2.0)));` : ""}
         ${kind === "roof" ? `
           float kRust = (1.0 - smoothstep(0.0, 0.18, vFace.y)) * kNoise(vKWorld.xz * 3.0);
